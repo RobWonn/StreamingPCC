@@ -4,7 +4,7 @@ CommitStream maintains an append-only set of predicted 3D points as a scan arriv
 
 ![A table leg predicted at frame 15 partly disappears in later AdaPoinTr outputs. CommitStream retains the orange committed points as the scan advances to frame 40.](docs/leg-replay.gif)
 
-[Main results](reference/comparison.csv) · [Backbone setup](BACKBONES.md) · [Evaluation weights](https://huggingface.co/RobWonn/StreamingPCC-Backbones) · [Dataset manifests](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2)
+[Main results](reference/comparison.csv) · [Backbone setup](BACKBONES.md) · [Evaluation weights](https://huggingface.co/RobWonn/StreamingPCC-Backbones) · [OrbitScan-v2 data](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2)
 
 ## Setup
 
@@ -19,13 +19,19 @@ Set `NVCC` if the CUDA compiler is outside your search path. The tested environm
 
 ## Data and weights
 
-The dataset repository provides the original split indices. GPU evaluation additionally requires the OrbitScan-v2 episode files and their matching FedMEPC-MultiAgent-v2 ground truth. The current release includes the indices only. Use the original ground-truth point order because each visibility bit refers to one of those points.
-
-From the repository root, use the Hugging Face CLI to download the indices and the 11 fine-tuned backbone weights:
+Download the public OrbitScan-v2 recipes and reconstruct the validation and test scans from your local ShapeNetCore v2 meshes. Use a separate Python 3.12 environment for the sampler. It checks the original point order for every object. The [dataset card](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2) includes a 210 KiB recipe archive for trying the two validation and two test episodes below.
 
 ```bash
-hf download RobWonn/StreamingPCC-OrbitScan-v2 --repo-type dataset --revision 4f593e4df8f2e7c7638a87b04d14a87b00e2d1a8 --include 'OrbitScan-v2/index-*.json' SHA256SUMS --local-dir data
-(cd data && sha256sum -c SHA256SUMS)
+hf download RobWonn/StreamingPCC-OrbitScan-v2 --repo-type dataset --revision a46c96e54e1551be1c74c8badb41ed38e9f981e5 --local-dir data \
+  --include 'OrbitScan-v2/index-val.json' 'OrbitScan-v2/index-test.json' 'recipes/val-*.tar' 'recipes/test-*.tar' recipes-manifest.json restore.py mesh-requirements.txt
+python3.12 -m venv .orbit-env
+.orbit-env/bin/python -m pip install -r data/mesh-requirements.txt
+.orbit-env/bin/python data/restore.py --data data --shapenet /path/to/ShapeNetCore.v2 --split val test
+```
+
+If you already have the ordered FedMEPC targets under `data/FedMEPC-MultiAgent-v2/complete/`, omit `--shapenet`. Download the 11 fine-tuned evaluation weights from the repository root.
+
+```bash
 hf download RobWonn/StreamingPCC-Backbones --revision 72cda1400079802d7a779cdea5a5513771e31281 --include 'checkpoints/*.pth' SHA256SUMS --local-dir .
 sha256sum -c SHA256SUMS
 ```
