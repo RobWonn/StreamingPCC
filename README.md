@@ -1,10 +1,28 @@
 # CommitStream
 
-CommitStream maintains an append-only set of predicted 3D points as a scan arrives frame by frame. The main experiment compares native predictions and CommitStream on 13 frozen backbones across 4,631 validation and 4,663 test episodes of OrbitScan-v2.
+CommitStream maintains an append-only set of predicted 3D points as a scan arrives frame by frame. The main experiment compares native predictions and CommitStream on 13 frozen backbones across 4,631 validation and 4,663 test episodes of OrbitScan.
 
-![A table leg predicted at frame 15 partly disappears in later AdaPoinTr outputs. CommitStream retains the orange committed points as the scan advances to frame 40.](docs/leg-replay.gif)
+![The same incoming table scan drives AdaPoinTr and AdaPoinTr with CommitStream. Both initially predict the highlighted leg. As more observations arrive, AdaPoinTr loses part of it while CommitStream retains the committed points.](docs/leg-replay.gif)
 
-[Main results](reference/comparison.csv) · [Backbone setup](BACKBONES.md) · [Evaluation weights](https://huggingface.co/RobWonn/StreamingPCC-Backbones) · [OrbitScan-v2 data](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2)
+[Main results](reference/comparison.csv) · [Backbone setup](BACKBONES.md) · [Evaluation weights](https://huggingface.co/RobWonn/StreamingPCC-Backbones) · [OrbitScan data](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2)
+
+## OrbitScan
+
+A narrow-view camera travels around each object over 40 frames. Each return adds a patch of observed surface to the previous frames. The animation follows eight objects from the original OrbitScan showcase.
+
+![OrbitScan acquisition across eight objects. The moving sensor visits each object from successive viewpoints and measured surface patches accumulate.](docs/orbitscan.gif)
+
+## Streaming comparisons
+
+These six examples use the same scan prefix for both outputs at every displayed frame. Each animation links to its full-size view.
+
+| Airplane · AdaPoinTr | Watercraft · PointAttN |
+|:---:|:---:|
+| [![Streaming airplane completion](docs/airplane.gif)](docs/airplane.gif) | [![Streaming watercraft completion](docs/watercraft.gif)](docs/watercraft.gif) |
+| **Chair · PoinTr** | **Lamp · SnowflakeNet** |
+| [![Streaming chair completion](docs/chair.gif)](docs/chair.gif) | [![Streaming lamp completion](docs/lamp.gif)](docs/lamp.gif) |
+| **Cabinet · AdaPoinTr** | **Sofa · AdaPoinTr** |
+| [![Streaming cabinet completion](docs/cabinet.gif)](docs/cabinet.gif) | [![Streaming sofa completion](docs/sofa.gif)](docs/sofa.gif) |
 
 ## Setup
 
@@ -19,10 +37,10 @@ Set `NVCC` if the CUDA compiler is outside your search path. The tested environm
 
 ## Data and weights
 
-Download the public OrbitScan-v2 recipes and reconstruct the validation and test scans from your local ShapeNetCore v2 meshes. Use a separate Python 3.12 environment for the sampler. It checks the original point order for every object. The [dataset card](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2) includes a 210 KiB recipe archive for trying the two validation and two test episodes below.
+Download the public OrbitScan recipes and reconstruct the validation and test scans from your local ShapeNetCore v2 meshes. Use a separate Python 3.12 environment for the sampler. It checks the original point order for every object. The [dataset card](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2) includes a 210 KiB recipe archive for trying the two validation and two test episodes below.
 
 ```bash
-hf download RobWonn/StreamingPCC-OrbitScan-v2 --repo-type dataset --revision a46c96e54e1551be1c74c8badb41ed38e9f981e5 --local-dir data \
+hf download RobWonn/StreamingPCC-OrbitScan-v2 --repo-type dataset --revision 3f0a86905b8c613e7c7ebfcfafcf079a5f7efd68 --local-dir data \
   --include 'OrbitScan-v2/index-val.json' 'OrbitScan-v2/index-test.json' 'recipes/val-*.tar' 'recipes/test-*.tar' recipes-manifest.json restore.py mesh-requirements.txt
 python3.12 -m venv .orbit-env
 .orbit-env/bin/python -m pip install -r data/mesh-requirements.txt
