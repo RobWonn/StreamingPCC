@@ -4,7 +4,7 @@ CommitStream maintains an append-only set of predicted 3D points as a scan arriv
 
 ![The same incoming table scan drives AdaPoinTr and AdaPoinTr with CommitStream. Both initially predict the highlighted leg. As more observations arrive, AdaPoinTr loses part of it while CommitStream retains the committed points.](docs/leg-replay.gif)
 
-[Main results](reference/comparison.csv) · [Backbone setup](BACKBONES.md) · [Evaluation weights](https://huggingface.co/RobWonn/StreamingPCC-Backbones) · [OrbitScan data](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2)
+[Main results](reference/comparison.csv) · [Backbone setup](BACKBONES.md) · [Evaluation weights](https://huggingface.co/RobWonn/StreamingPCC-Backbones) · [OrbitScan data](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan)
 
 ## OrbitScan
 
@@ -37,10 +37,10 @@ Set `NVCC` if the CUDA compiler is outside your search path. The tested environm
 
 ## Data and weights
 
-Download the public OrbitScan recipes and reconstruct the validation and test scans from your local ShapeNetCore v2 meshes. Use a separate Python 3.12 environment for the sampler. It checks the original point order for every object. The [dataset card](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2) includes a 210 KiB recipe archive for trying the two validation and two test episodes below.
+Download the public OrbitScan recipes and reconstruct the validation and test scans from your local ShapeNetCore v2 meshes. Use a separate Python 3.12 environment for the sampler. It checks the original point order for every object. The [dataset card](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) includes a 210 KiB recipe archive for trying the two validation and two test episodes below.
 
 ```bash
-hf download RobWonn/StreamingPCC-OrbitScan-v2 --repo-type dataset --revision 3f0a86905b8c613e7c7ebfcfafcf079a5f7efd68 --local-dir data \
+hf download RobWonn/StreamingPCC-OrbitScan --repo-type dataset --revision 25479f03df0baf52dd254a07f1d3bdcf9b6b04b5 --local-dir data \
   --include 'OrbitScan-v2/index-val.json' 'OrbitScan-v2/index-test.json' 'recipes/val-*.tar' 'recipes/test-*.tar' recipes-manifest.json restore.py mesh-requirements.txt
 python3.12 -m venv .orbit-env
 .orbit-env/bin/python -m pip install -r data/mesh-requirements.txt
