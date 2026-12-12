@@ -10,8 +10,10 @@ window.PROJECT = {
     "right": "media/method.webp",
     "leftLabel": "AdaPoinTr",
     "rightLabel": "AdaPoinTr + CommitStream",
-    "detail": "Follow the highlighted table leg as new views arrive. Orange points are committed. The enlarged detail uses the same viewpoint in both outputs.",
-    "alt": "Measured table completion and a magnified view of the selected leg."
+    "detail": "Follow the highlighted leg from frame 15 to frame 40. Pale blue predictions are editable. Orange points have been committed.",
+    "alt": "Measured table completion and a magnified view of the selected leg.",
+    "input": "media/input.webp",
+    "inputLabel": "Incoming scan"
   },
   "gallery": [
     {
@@ -161,15 +163,19 @@ window.PROJECT = {
   },
   "resources": [
     {
-      "label": "Code (access required)",
+      "label": "Project page",
+      "href": "https://robwonn.github.io/StreamingPCC/"
+    },
+    {
+      "label": "GitHub code (access required)",
       "href": "https://github.com/RobWonn/StreamingPCC"
     },
     {
-      "label": "Dataset",
+      "label": "Hugging Face · Dataset",
       "href": "https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan"
     },
     {
-      "label": "Weights (access required)",
+      "label": "Hugging Face · Weights (access required)",
       "href": "https://huggingface.co/RobWonn/StreamingPCC-Backbones"
     },
     {
