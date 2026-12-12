@@ -1,43 +1,68 @@
-<a href="https://robwonn.github.io/StreamingPCC/"><img src="docs/media/cover.png" alt="CommitStream: Towards Reliable Streaming Point Cloud Completion: A Benchmark and a Training-Free Commitment Operator" width="100%"></a>
+<p align="center">
+  <a href="https://robwonn.github.io/StreamingPCC/"><img src="docs/media/cover.png" width="100%" alt="CommitStream"></a>
+</p>
 
-# CommitStream
+<h3 align="center">Towards Reliable Streaming Point Cloud Completion:<br>A Benchmark and a Training-Free Commitment Operator</h3>
 
-**Towards Reliable Streaming Point Cloud Completion: A Benchmark and a Training-Free Commitment Operator**
+<p align="center">
+  <a href="https://robwonn.github.io/StreamingPCC/"><img src="docs/media/project.png" width="139" alt="Project page"></a>
+  <a href="https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan"><img src="docs/media/dataset.png" width="139" alt="Hugging Face dataset"></a>
+  <a href="https://huggingface.co/RobWonn/StreamingPCC-Backbones"><img src="docs/media/weights.png" width="139" alt="Hugging Face weights (access required)" title="Access required"></a>
+  <img src="docs/media/arxiv.png" width="139" alt="arXiv (coming soon)">
+</p>
 
-A table leg can appear in one completion and disappear in the next. CommitStream preserves supported geometry as a frozen model updates its prediction from a growing scan.
+**CommitStream** keeps reliable points fixed as a scan grows. A frozen backbone updates the rest of the shape at each frame without retraining.
 
-[**Project page**](https://robwonn.github.io/StreamingPCC/) · [**Hugging Face · Dataset**](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) · [**Hugging Face · Weights**](https://huggingface.co/RobWonn/StreamingPCC-Backbones) (access required) · **arXiv** (coming soon)
+<p align="center">
+  <a href="https://robwonn.github.io/StreamingPCC/#examples"><img src="docs/media/comparison.gif" width="100%" alt="A 40-frame scan with two synchronized completions. AdaPoinTr loses part of the enlarged table leg by frame 40. CommitStream preserves it in orange."></a>
+  <sub>Watch the same table leg at frames 15 and 40. Orange points stay fixed. <a href="https://robwonn.github.io/StreamingPCC/#examples">Step through the replay →</a></sub>
+</p>
 
-[Visual comparisons](#streaming-comparisons) · [OrbitScan acquisition](#orbitscan) · [Run experiment](#run-experiment)
-
----
+<p align="center">
+  <a href="#setup">Setup</a> &nbsp;·&nbsp;
+  <a href="#data-and-weights">Data</a> &nbsp;·&nbsp;
+  <a href="#run-experiment"><strong>Run experiment</strong></a> &nbsp;·&nbsp;
+  <a href="#protocol">Protocol</a>
+</p>
 
 ## Streaming comparisons
 
-<a href="https://robwonn.github.io/StreamingPCC/"><img src="docs/leg-replay.gif" alt="Table-leg completion over 40 frames, comparing AdaPoinTr with and without CommitStream" width="100%"></a>
+Across **4,663 clean test sequences**, all 13 backbones retain more correct geometry (Held) and retract fewer supported points (take-back). AdaPoinTr also reduces final-frame Chamfer distance (CD) by 1.5% with CommitStream.
 
-<sub>Follow the highlighted table leg as new scans arrive. On the <a href="https://robwonn.github.io/StreamingPCC/">project page</a> both views share one timeline, with play/pause, frame stepping and a frame counter.</sub>
+| AdaPoinTr | Native | + CommitStream |
+| :--- | ---: | ---: |
+| Held ↑ | 5.82% | **42.56%** |
+| Take-back ↓ | 1.73% | **0.11%** |
+| CD ↓ | 7.27 | **7.16** |
 
-| Airplane · AdaPoinTr | Watercraft · PointAttN |
-| :---: | :---: |
-| [![Airplane scan and streaming completions](docs/media/airplane.webp)](docs/airplane.gif) | [![Watercraft scan and streaming completions](docs/media/watercraft.webp)](docs/watercraft.gif) |
-| **Chair · PoinTr** | **Lamp · SnowflakeNet** |
-| [![Chair scan and streaming completions](docs/media/chair.webp)](docs/chair.gif) | [![Lamp scan and streaming completions](docs/media/lamp.webp)](docs/lamp.gif) |
-| **Cabinet · AdaPoinTr** | **Sofa · AdaPoinTr** |
-| [![Cabinet scan and streaming completions](docs/media/cabinet.webp)](docs/cabinet.gif) | [![Sofa scan and streaming completions](docs/media/sofa.webp)](docs/sofa.gif) |
+[Compare all 13 backbones](https://robwonn.github.io/StreamingPCC/#results) · [How the operator works](https://robwonn.github.io/StreamingPCC/#method)
 
----
+Select an object to compare its scan, native prediction and CommitStream output on the same timeline.
+
+<p align="center">
+  <a href="https://robwonn.github.io/StreamingPCC/?example=table#examples"><img width="13%" src="docs/media/replays/table/object.webp" alt="Table · AdaPoinTr" title="Table · AdaPoinTr"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=airplane#examples"><img width="13%" src="docs/media/replays/airplane/object.webp" alt="Airplane · AdaPoinTr" title="Airplane · AdaPoinTr"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=watercraft#examples"><img width="13%" src="docs/media/replays/watercraft/object.webp" alt="Watercraft · PointAttN" title="Watercraft · PointAttN"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=chair#examples"><img width="13%" src="docs/media/replays/chair/object.webp" alt="Chair · PoinTr" title="Chair · PoinTr"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=lamp#examples"><img width="13%" src="docs/media/replays/lamp/object.webp" alt="Lamp · SnowflakeNet" title="Lamp · SnowflakeNet"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=cabinet#examples"><img width="13%" src="docs/media/replays/cabinet/object.webp" alt="Cabinet · AdaPoinTr" title="Cabinet · AdaPoinTr"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=sofa#examples"><img width="13%" src="docs/media/replays/sofa/object.webp" alt="Sofa · AdaPoinTr" title="Sofa · AdaPoinTr"></a>
+</p>
+
+<details>
+<summary>View the original animations on GitHub</summary>
+
+[Table · AdaPoinTr](docs/leg-replay.gif) · [Airplane · AdaPoinTr](docs/airplane.gif) · [Watercraft · PointAttN](docs/watercraft.gif) · [Chair · PoinTr](docs/chair.gif) · [Lamp · SnowflakeNet](docs/lamp.gif) · [Cabinet · AdaPoinTr](docs/cabinet.gif) · [Sofa · AdaPoinTr](docs/sofa.gif)
+
+</details>
 
 ## OrbitScan
 
-A narrow-view camera circles each object over 40 frames. Each view adds a small patch of surface to the cumulative scan. OrbitScan contains 30,936 sequences across eight object categories.
+A camera circles each object over **40 frames**, adding a small patch of surface at each step. OrbitScan contains **30,936 sequences** across eight categories.
 
-<img src="docs/orbitscan.gif" alt="A moving camera accumulates eight objects’ partial point clouds over 40 frames" width="100%">
-
-- **OrbitScan recipes** · [OrbitScan](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan)
-- **Main results across 13 backbones** · [`reference/comparison.csv`](reference/comparison.csv)
-
----
+<p align="center">
+  <a href="https://robwonn.github.io/StreamingPCC/#scan"><img src="docs/orbitscan.gif" width="640" alt="The camera gathers a new orange patch at each step. Earlier observations appear in blue."></a>
+</p>
 
 ## Setup
 
@@ -48,7 +73,7 @@ python -m pip install -r requirements.txt
 python -m commitstream.build
 ```
 
-Set `NVCC` if the CUDA compiler is outside your search path. The tested environment and source revisions are listed in [BACKBONES.md](BACKBONES.md).
+Follow [the backbone guide](BACKBONES.md) for the tested environment, source revisions and model setup. The full 13-model run also requires the official P2C and Simba weights. Set `NVCC` if the CUDA compiler is outside your search path.
 
 ## Data and weights
 
@@ -62,12 +87,17 @@ python3.12 -m venv .orbit-env
 .orbit-env/bin/python data/restore.py --data data --shapenet /path/to/ShapeNetCore.v2 --split val test
 ```
 
-If you already have the ordered FedMEPC targets under `data/FedMEPC-MultiAgent-v2/complete/`, omit `--shapenet`. Download the 11 fine-tuned evaluation weights from the repository root.
+If you already have the ordered FedMEPC targets under `data/FedMEPC-MultiAgent-v2/complete/`, omit `--shapenet`.
+
+Download the 11 fine-tuned backbones from the repository root. This step requires access to the [weights repository](https://huggingface.co/RobWonn/StreamingPCC-Backbones).
 
 ```bash
 hf download RobWonn/StreamingPCC-Backbones --revision 72cda1400079802d7a779cdea5a5513771e31281 --include 'checkpoints/*.pth' SHA256SUMS --local-dir .
 sha256sum -c SHA256SUMS
 ```
+
+<details>
+<summary>Expected directory structure and point ordering</summary>
 
 ```text
 data/
@@ -81,7 +111,9 @@ checkpoints/<model>.pth
 third_party/<backbone>/
 ```
 
-Each episode provides `points`, `frame_sizes`, `vis_masks`, `category` and `gt_path`. Each ground-truth file provides `points` with shape `[16384, 3]`. For all 13 models, add the two official zero-shot weights and prepare the source trees following [BACKBONES.md](BACKBONES.md).
+Each episode provides `points`, `frame_sizes`, `vis_masks`, `category` and `gt_path`. Each ground-truth file provides `points` with shape `[16384, 3]`.
+
+</details>
 
 ## Run experiment
 
@@ -92,9 +124,10 @@ python run_all.py --models adapointr --limit 2 --output runs/smoke
 python run_all.py --output runs/full
 ```
 
-The first command writes `runs/smoke/preview.csv`. The second runs all 13 backbones and writes `runs/full/comparison.csv`. Select individual backbones with `--models` or override paths with `--data`, `--repos` and `--checkpoints`. The paper's full results are in [reference/comparison.csv](reference/comparison.csv).
+The first command writes `runs/smoke/preview.csv`. The second runs all 13 backbones and writes `runs/full/comparison.csv`. Select individual backbones with `--models` or override paths with `--data`, `--repos` and `--checkpoints`. [View the results](https://robwonn.github.io/StreamingPCC/#results) to compare with the paper.
 
-To rerun the streaming policy and metrics from saved native predictions:
+<details>
+<summary>Replay saved predictions or evaluate on multiple GPUs</summary>
 
 ```bash
 python -m commitstream.evaluate --model adapointr --data data --predictions predictions/adapointr --output runs/replay
@@ -103,14 +136,24 @@ python -m commitstream.report --models adapointr --output runs/replay
 
 Store the float32 predictions as `val/00000.npy`, `test/00000.npy`, etc., under the prediction directory. Each file holds 40 frames of 16,384 points, or 2,048 for P2C. Episode numbering follows the zero-based order after shuffling each split with `numpy.random.RandomState(12345).shuffle`. For multiple GPUs, pass a common `--shards K` and distinct `--shard j` to each evaluator and aggregate after all shards finish.
 
-To regenerate the main table from the archived episode measurements, download the archive from the [results release](https://github.com/RobWonn/StreamingPCC/releases/tag/tables-v1) and run:
+</details>
+
+<details>
+<summary>Regenerate the main results from archived measurements</summary>
+
+Download the [episode records](https://github.com/RobWonn/StreamingPCC/releases/tag/tables-v1) and run the reporter from the repository root.
 
 ```bash
 tar -xzf CommitStream-tables-v1.tar.gz
 python -m commitstream.report --output tables-v1/runs
 ```
 
+</details>
+
 ## Protocol
+
+<details>
+<summary>Sampling, point commitment and metric definitions</summary>
 
 The evaluator seeds sampling with the shuffled episode index. It samples 2,048 points from each cumulative prefix without replacement, repeating short inputs. All 40 inputs are prepared before batch-size-one inference. Native and CommitStream share these predictions. The streaming operator uses a separate generator seeded with the same index.
 
@@ -130,11 +173,8 @@ The validation statistic is the lower binomial tail at episode risk 0.01, evalua
 
 On these clean synthetic episodes, observations lie on the target. The supported path is therefore within the error radius by construction, and the count constraint caps the remaining fraction at 1%. Zero episode violations can coexist with errors among extrapolations. This bound does not extend to noisy observations.
 
+</details>
+
 ## Attribution
 
 [NOTICE](NOTICE) contains the OrbitScan attribution and license for the adapted portions. Obtain third-party models, checkpoints and data under their respective terms.
-
-
----
-
-<sub><b>CommitStream</b> · <a href="https://robwonn.github.io/StreamingPCC/">Project page</a> · <a href="https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan">Data</a> · <a href="https://huggingface.co/RobWonn/StreamingPCC-Backbones">Weights</a> · <a href="reference/comparison.csv">Results table</a></sub>

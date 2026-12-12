@@ -1,69 +1,82 @@
+// Synchronized views, local matches per frame, and results from the main experiment.
 window.PROJECT = {
-  "hero": {
-    "frames": 40,
-    "initial": 15,
-    "columns": 8,
-    "rows": 5,
-    "width": 400,
-    "height": 250,
-    "left": "media/native.webp",
-    "right": "media/method.webp",
-    "leftLabel": "AdaPoinTr",
-    "rightLabel": "AdaPoinTr + CommitStream",
-    "detail": "Follow the highlighted leg from frame 15 to frame 40. Pale blue predictions are editable. Orange points have been committed.",
-    "alt": "Measured table completion and a magnified view of the selected leg.",
-    "input": "media/input.webp",
-    "inputLabel": "Incoming scan"
-  },
-  "gallery": [
+  "frames": 40,
+  "initial": 15,
+  "columns": 8,
+  "width": 600,
+  "height": 370,
+  "examples": [
     {
+      "id": "table",
+      "label": "Table",
+      "model": "AdaPoinTr",
+      "box": [239.9, 167.1, 297.2, 317.3],
+      "reference": 533,
+      "native": [434, 470, 506, 530, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 530, 529, 529, 533, 533, 533, 533, 533, 533, 533, 533, 533, 357, 386, 410, 454, 478, 512, 511, 391, 474, 481, 384],
+      "method": [434, 470, 506, 530, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 533, 532, 532, 532, 532, 532, 533, 532, 532, 532, 532, 532],
+      "observations": [73, 147, 220, 308, 383, 450, 526, 576, 636, 670, 708, 746, 787, 837, 889, 963, 1042, 1106, 1151, 1214, 1299, 1399, 1492, 1564, 1623, 1678, 1730, 1771, 1811, 1838, 1869, 1900, 1967, 2007, 2071, 2150, 2212, 2248, 2301, 2383]
+    },
+    {
+      "id": "airplane",
       "label": "Airplane",
       "model": "AdaPoinTr",
-      "poster": "media/airplane.webp",
-      "video": "media/airplane.mp4",
-      "alt": "The incoming airplane scan, the native AdaPoinTr completion and the same model with CommitStream. Insets magnify the same region."
+      "box": [302.8, 236.5, 336.8, 270.5],
+      "reference": 204,
+      "native": [0, 0, 0, 0, 0, 36, 26, 48, 149, 204, 204, 204, 200, 200, 204, 204, 155, 92, 204, 203, 1, 41, 80, 174, 17, 126, 68, 189, 101, 153, 184, 141, 14, 91, 109, 16, 50, 69, 83, 51],
+      "method": [0, 0, 0, 0, 0, 36, 26, 48, 149, 204, 204, 204, 204, 204, 204, 204, 204, 203, 204, 204, 203, 203, 204, 204, 203, 203, 204, 203, 203, 204, 204, 203, 203, 203, 203, 203, 203, 204, 204, 203],
+      "observations": [113, 228, 353, 479, 589, 690, 754, 829, 912, 1000, 1078, 1160, 1239, 1312, 1359, 1448, 1591, 1726, 1829, 1934, 2036, 2153, 2261, 2373, 2497, 2617, 2733, 2836, 2938, 2997, 3029, 3073, 3124, 3206, 3302, 3403, 3460, 3529, 3600, 3690]
     },
     {
+      "id": "watercraft",
       "label": "Watercraft",
       "model": "PointAttN",
-      "poster": "media/watercraft.webp",
-      "video": "media/watercraft.mp4",
-      "alt": "The incoming watercraft scan, the native PointAttN completion and the same model with CommitStream. Insets magnify the same region."
+      "box": [312.2, 261.4, 346.2, 295.4],
+      "reference": 79,
+      "native": [29, 59, 66, 64, 66, 64, 65, 64, 64, 64, 63, 63, 62, 62, 65, 66, 63, 59, 66, 53, 62, 59, 52, 62, 66, 26, 39, 57, 20, 50, 61, 44, 27, 66, 31, 60, 44, 58, 10, 3],
+      "method": [29, 59, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67],
+      "observations": [155, 342, 533, 676, 784, 856, 949, 1050, 1172, 1270, 1371, 1486, 1609, 1726, 1822, 1921, 2019, 2144, 2265, 2362, 2458, 2568, 2710, 2844, 2966, 3084, 3207, 3339, 3503, 3664, 3818, 3958, 4097, 4237, 4353, 4431, 4513, 4617, 4761, 4931]
     },
     {
+      "id": "chair",
       "label": "Chair",
       "model": "PoinTr",
-      "poster": "media/chair.webp",
-      "video": "media/chair.mp4",
-      "alt": "The incoming chair scan, the native PoinTr completion and the same model with CommitStream. Insets magnify the same region."
+      "box": [95.4, 171.1, 136.8, 212.5],
+      "reference": 88,
+      "native": [14, 25, 24, 13, 38, 19, 72, 82, 78, 83, 86, 88, 88, 88, 88, 88, 87, 88, 87, 87, 88, 88, 86, 86, 76, 86, 87, 86, 83, 86, 88, 88, 78, 84, 71, 83, 79, 88, 77, 37],
+      "method": [14, 25, 24, 13, 38, 19, 72, 82, 78, 83, 86, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 87, 87, 85, 88, 88, 88, 88, 88, 87, 88, 87, 87, 87, 88, 87, 88, 88, 86],
+      "observations": [151, 311, 485, 668, 871, 1021, 1151, 1266, 1355, 1458, 1580, 1748, 1955, 2185, 2397, 2647, 2880, 3082, 3268, 3432, 3648, 3884, 4097, 4371, 4650, 4928, 5231, 5500, 5788, 6068, 6357, 6651, 6915, 7160, 7390, 7584, 7800, 7975, 8122, 8252]
     },
     {
+      "id": "lamp",
       "label": "Lamp",
       "model": "SnowflakeNet",
-      "poster": "media/lamp.webp",
-      "video": "media/lamp.mp4",
-      "alt": "The incoming lamp scan, the native SnowflakeNet completion and the same model with CommitStream. Insets magnify the same region."
+      "box": [243.1, 106.6, 277.1, 140.6],
+      "reference": 57,
+      "native": [51, 52, 57, 56, 57, 57, 55, 56, 56, 57, 56, 57, 57, 57, 57, 54, 50, 55, 55, 54, 49, 49, 50, 55, 41, 52, 54, 53, 48, 32, 54, 49, 47, 46, 47, 50, 51, 47, 49, 24],
+      "method": [51, 52, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 55, 54, 57, 56, 55, 55, 57, 57, 55, 57, 57, 56, 57, 54, 57, 55, 57, 55, 55, 56, 55, 55, 56, 57],
+      "observations": [296, 595, 908, 1221, 1546, 1842, 2124, 2383, 2570, 2714, 2838, 2980, 3157, 3363, 3603, 3887, 4199, 4522, 4821, 5170, 5475, 5788, 6118, 6419, 6755, 7038, 7295, 7509, 7668, 7814, 7931, 8058, 8237, 8449, 8703, 9015, 9307, 9626, 9939, 10231]
     },
     {
+      "id": "cabinet",
       "label": "Cabinet",
       "model": "AdaPoinTr",
-      "poster": "media/cabinet.webp",
-      "video": "media/cabinet.mp4",
-      "alt": "The incoming cabinet scan, the native AdaPoinTr completion and the same model with CommitStream. Insets magnify the same region."
+      "box": [261.9, 163.7, 295.9, 197.7],
+      "reference": 73,
+      "native": [73, 73, 73, 73, 72, 62, 60, 73, 70, 69, 73, 73, 73, 73, 71, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 72, 73, 73, 73, 54, 73, 67, 73, 73, 72, 73, 72, 72, 30],
+      "method": [73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73, 73],
+      "observations": [285, 556, 871, 1177, 1446, 1729, 1950, 2084, 2260, 2452, 2664, 2878, 3064, 3259, 3430, 3580, 3716, 3835, 3960, 4141, 4380, 4644, 4916, 5177, 5448, 5664, 5871, 6093, 6367, 6665, 6964, 7241, 7510, 7743, 7977, 8163, 8307, 8472, 8695, 8959]
     },
     {
+      "id": "sofa",
       "label": "Sofa",
       "model": "AdaPoinTr",
-      "poster": "media/sofa.webp",
-      "video": "media/sofa.mp4",
-      "alt": "The incoming sofa scan, the native AdaPoinTr completion and the same model with CommitStream. Insets magnify the same region."
+      "box": [220.3, 184.9, 254.3, 218.9],
+      "reference": 62,
+      "native": [54, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 61, 62, 62, 62, 62, 62, 62, 62, 59, 60, 39, 13, 34, 11, 40, 9, 15, 8, 12, 5, 11, 23, 34, 30, 14, 5],
+      "method": [54, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62],
+      "observations": [25, 55, 104, 198, 340, 503, 686, 874, 1076, 1248, 1420, 1595, 1752, 1935, 2127, 2343, 2491, 2650, 2793, 2935, 3072, 3196, 3318, 3422, 3537, 3686, 3824, 3942, 4026, 4061, 4080, 4093, 4165, 4258, 4346, 4430, 4501, 4546, 4576, 4601]
     }
   ],
-  "scan": {
-    "poster": "media/orbitscan.webp",
-    "video": "media/orbitscan.mp4",
-    "alt": "An OrbitScan camera traces a 40-frame orbit around each of eight objects. Newly observed surface points accumulate into a partial scan."
-  },
   "results": [
     {
       "name": "PCN",
@@ -158,30 +171,7 @@ window.PROJECT = {
     }
   ],
   "resultLabels": {
-    "held": "Held (%) ↑",
-    "take": "Take-back (%) ↓"
-  },
-  "resources": [
-    {
-      "label": "Project page",
-      "href": "https://robwonn.github.io/StreamingPCC/"
-    },
-    {
-      "label": "GitHub code (access required)",
-      "href": "https://github.com/RobWonn/StreamingPCC"
-    },
-    {
-      "label": "Hugging Face · Dataset",
-      "href": "https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan"
-    },
-    {
-      "label": "Hugging Face · Weights (access required)",
-      "href": "https://huggingface.co/RobWonn/StreamingPCC-Backbones"
-    },
-    {
-      "label": "Results CSV",
-      "href": "comparison.csv"
-    }
-  ],
-  "dataName": "OrbitScan"
+    "held": "Held (%) \u2191",
+    "take": "Take-back (%) \u2193"
+  }
 };
