@@ -6,10 +6,9 @@
 
 A table leg can appear in one completion and disappear in the next. CommitStream preserves supported geometry as a frozen model updates its prediction from a growing scan.
 
-| Compare | Data | Run experiment |
-| :--- | :--- | :--- |
-| [**Interactive comparison**](https://robwonn.github.io/StreamingPCC/) | [**OrbitScan**](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) | [**Evaluation weights**](https://huggingface.co/RobWonn/StreamingPCC-Backbones) |
-| [Visual examples](#streaming-comparisons) | [Acquisition](#orbitscan) | [Setup and commands](#setup) |
+[**Project page**](https://robwonn.github.io/StreamingPCC/) · [**Hugging Face · Dataset**](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) · [**Hugging Face · Weights**](https://huggingface.co/RobWonn/StreamingPCC-Backbones) (access required) · **arXiv** (coming soon)
+
+[Visual comparisons](#streaming-comparisons) · [OrbitScan acquisition](#orbitscan) · [Run experiment](#run-experiment)
 
 ---
 
