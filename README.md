@@ -24,7 +24,7 @@
     <source media="(max-width: 700px)" srcset=".github/readme/table-small.gif">
     <img width="100%" src=".github/readme/table.gif" alt="By frame 40, AdaPoinTr loses part of the table leg. It matches 384 of 533 reference points in the inset. With CommitStream it matches 532.">
   </picture></a><br>
-  <sub>Each match is a reference point on the leg within 3 cm of a prediction. &nbsp; <a href="https://robwonn.github.io/StreamingPCC/#examples">Explore&nbsp;all&nbsp;seven&nbsp;scans&nbsp;→</a></sub>
+  <sub>Each match is a reference point on the leg within 3 cm of a prediction. &nbsp; <a href="https://robwonn.github.io/StreamingPCC/?collection=all#examples">Explore&nbsp;all&nbsp;24&nbsp;scans&nbsp;→</a></sub>
 </p>
 
 ## Setup

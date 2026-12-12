@@ -6,10 +6,10 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff">
   <title>CommitStream · Towards Reliable Streaming Point Cloud Completion</title>
-  <meta name="description" content="Compare seven 40-frame scans with and without CommitStream, a training-free operator for streaming point cloud completion. Explore OrbitScan and results on 13 backbones.">
+  <meta name="description" content="Compare 24 interactive 40-frame scans with and without CommitStream, a training-free operator for streaming point cloud completion. Explore OrbitScan and results on 13 backbones.">
   <link rel="canonical" href="https://robwonn.github.io/StreamingPCC/">
   <meta property="og:title" content="CommitStream · Streaming point cloud completion">
-  <meta property="og:description" content="Follow the same surface across 40 frames. Compare seven scans with and without CommitStream.">
+  <meta property="og:description" content="Follow the same surface across 40 frames. Compare 24 scans, including every example from the paper and appendix.">
   <meta property="og:image" content="https://robwonn.github.io/StreamingPCC/media/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -18,15 +18,16 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="media/mark.svg" type="image/svg+xml">
   <link rel="preload" href="media/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=3">
-  <script src="content.js?v=3" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script src="content.js?v=4" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body id="compare">
 <a class="skip" href="#examples">Skip to the comparison</a>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
   <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></symbol>
   <symbol id="step" viewBox="0 0 24 24"><path d="m6 5 10 7-10 7ZM18 5v14"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
@@ -124,23 +125,42 @@
       <p class="sr" id="live" aria-live="polite" aria-atomic="true"></p>
       <noscript><p>Frame 15 of 40. <a href="media/comparison.gif">Watch the full table sequence</a>.</p></noscript>
       <figcaption>
+        <a id="paper-figure" class="zoom-link" target="_blank" rel="noopener" hidden></a>
         <p id="caption">Watch the table leg. By frame 40, AdaPoinTr loses part of it. CommitStream keeps it in place.</p>
         <details class="help">
           <summary>How to read the comparison</summary>
-          <p>Blue points are observations, gray points are editable predictions and orange points are committed. The inset enlarges the same region in each view. The local counts show how many reference points in the selected patch have a prediction within 3 cm.</p>
+          <p>Blue points are observations, gray points are editable predictions and orange points are committed. The inset enlarges the same region in each view. These examples illustrate local changes. For averages across the full test set, see <a href="#results">Results</a>. The local counts show how many reference points in the selected patch have a prediction within 3 cm.</p>
           <p class="shortcuts">With the player focused, use the arrow keys to step, K to play or pause, and B to alternate between frames 15 and 40.</p>
           <a id="clip" href="leg-replay.gif">Open the original animation ↗</a>
         </details>
       </figcaption>
     </figure>
-    <div class="selector" id="plates" role="group" aria-label="Choose an object" hidden></div>
-    <noscript><p class="fallback">More comparisons · <a href="airplane.gif">Airplane</a> · <a href="watercraft.gif">Watercraft</a> · <a href="chair.gif">Chair</a> · <a href="lamp.gif">Lamp</a> · <a href="cabinet.gif">Cabinet</a> · <a href="sofa.gif">Sofa</a></p></noscript>
+    <div class="gallery" id="gallery" hidden>
+      <div class="collection-bar">
+        <div id="collections" role="group" aria-label="Filter examples">
+          <button type="button" data-set="featured" aria-pressed="true">Featured</button>
+          <button type="button" data-set="appendix" aria-pressed="false">Appendix <span id="appendix-total"></span></button>
+          <button type="button" data-set="all" aria-pressed="false">All <span id="total"></span></button>
+          <button type="button" data-set="saved" aria-pressed="false">Saved <span id="saved-total"></span></button>
+        </div>
+        <button type="button" id="save-choice" aria-pressed="false" disabled>
+          <svg aria-hidden="true"><use href="#bookmark"/></svg><span>Save</span>
+        </button>
+      </div>
+      <div class="selector" id="plates" role="group" aria-label="Choose an example"></div>
+      <div class="collection-note" id="save-note" hidden>
+        <span id="save-message" role="status"></span>
+        <button type="button" id="copy-list" hidden>Copy list</button>
+        <textarea id="manual-copy" aria-label="Saved examples to copy" rows="4" readonly hidden></textarea>
+      </div>
+    </div>
+    <noscript><p class="fallback">Appendix comparisons · <a href="media/figures/s1.webp">Figure S1</a> · <a href="media/figures/s2.webp">Figure S2</a></p><p class="fallback">More comparisons · <a href="airplane.gif">Airplane</a> · <a href="watercraft.gif">Watercraft</a> · <a href="chair.gif">Chair</a> · <a href="lamp.gif">Lamp</a> · <a href="cabinet.gif">Cabinet</a> · <a href="sofa.gif">Sofa</a></p></noscript>
   </section>
 
   <section id="method" class="section" aria-labelledby="method-title">
     <h2 id="method-title">How CommitStream works</h2>
     <p class="lede">At each frame, a frozen backbone predicts the full shape. CommitStream fixes points close to the scan, checks recent predictions for agreement and limits how many points it keeps beyond the observed surface. The rest can change without retraining.</p>
-    <a class="diagram" id="fig-link" href="media/operator.webp" target="_blank" rel="noopener">
+    <a class="diagram zoom-link" id="fig-link" href="media/operator.webp" target="_blank" rel="noopener">
       <img width="2200" height="914" src="media/operator.webp" alt="A frozen backbone processes each growing scan. CommitStream carries forward committed points and updates the rest." loading="lazy">
       <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg>Enlarge figure</span>
     </a>

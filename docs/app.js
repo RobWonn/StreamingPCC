@@ -149,10 +149,11 @@
       });
     }
 
-    function choose(item) {
+    function choose(item, share = true) {
       if (item === current && !pending) return;
-      const request = {};
+      const request = {share};
       pending = request;
+      save.disabled = true;
       stop();
       rig.setAttribute('aria-busy', 'true');
       status.hidden = true;
@@ -168,13 +169,24 @@
         if (pending !== request) return;
         current = item;
         $('#object-name').textContent = item.label;
-        $('#clip').href = item.id === 'table' ? 'leg-replay.gif' : 'media/' + item.id + '.mp4';
-        $('#live').textContent = item.label + ', ' + item.model + ', frame ' + frame + ' of ' + frames;
+        const clip = $('#clip'), paper = $('#paper-figure');
+        clip.href = item.animation || 'media/replays/' + item.id + '/comparison.webp';
+        clip.textContent = item.animation ? 'Open the original animation ↗' : 'View frame 15 above frame 40 ↗';
+        paper.hidden = !item.figure;
+        if (item.figure) {
+          const [figure, row] = item.figure.split('.');
+          paper.href = 'media/figures/' + figure.toLowerCase() + '.webp';
+          paper.textContent = 'Fig. ' + figure + ' · Row ' + row + ' ↗';
+          paper.dataset.alt = 'Figure ' + figure + ' at frames 15 and 40. ' + item.label + ' appears in row ' + row + '.';
+        }
+        $('#live').textContent = title(item) + ', frame ' + frame + ' of ' + frames;
         $('#model').textContent = item.model;
         $('.model-prefix').textContent = item.model + ' + ';
         $('#caption').textContent = item.id === 'table'
           ? 'By frame 40, AdaPoinTr loses part of the table leg. CommitStream keeps it in place.'
-          : 'Compare the highlighted patch at frames 15 and 40. Orange points stay fixed as the scan grows.';
+          : item.label + ' · Frame 40 · ' + item.native[frames - 1] + ' → ' +
+            item.method[frames - 1] + ' of ' + item.reference + ' local matches.';
+        if (request.share) updateLink(item);
         views.forEach((v, i) => {
           v.sheet = sheets[i];
           v.canvas.removeAttribute('aria-hidden');
@@ -186,38 +198,141 @@
         });
         render(frame);
         rig.classList.add('ready');
-        buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(item === examples[i])));
         status.hidden = true;
       }).catch(() => {
         if (pending !== request) return;
         status.textContent = 'Could not load the replay. ';
-        const a = make('a', '', 'Watch the ' + item.label.toLowerCase() + ' animation');
-        a.href = (item.id === 'table' ? 'leg-replay' : item.id) + '.gif';
+        const a = make('a', '', item.animation ? 'Watch the ' + item.label.toLowerCase() + ' animation' : 'View frames 15 and 40');
+        a.href = item.animation ? (item.id === 'table' ? 'leg-replay' : item.id) + '.gif'
+          : 'media/replays/' + item.id + '/comparison.webp';
         status.appendChild(a);
         status.hidden = false;
       }).finally(() => {
         clearTimeout(loading);
         if (pending !== request) return;
         pending = null;
+        showSelection();
         rig.removeAttribute('aria-busy');
         buttons.forEach(b => b.classList.remove('loading'));
         $$('button,input', deck).forEach(el => el.disabled = !current);
       });
     }
+    // The same replay can be reached from several collections.
+    const gallery = $('#gallery'), filters = $$('#collections button');
+    const save = $('#save-choice'), copy = $('#copy-list'), note = $('#save-note');
+    const message = $('#save-message'), manual = $('#manual-copy');
+    const storageKey = 'commitstream.saved.v1';
+    const byId = new Map(examples.map(item => [item.id, item]));
+    const number = item => String(examples.indexOf(item) + 1).padStart(2, '0');
+    const title = item => '#' + number(item) + ' · ' + item.label + ' · ' + item.model +
+      (item.figure ? ' · Fig. ' + item.figure.split('.')[0] + ', row ' + item.figure.split('.')[1] : '');
+    const saved = new Set();
+    let collection = 'featured', persistent = true;
+    try {
+      const list = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (Array.isArray(list)) list.forEach(id => { if (byId.has(id)) saved.add(id); });
+    } catch (_) { persistent = false; }
+
+    const members = name => {
+      if (name === 'all') return examples;
+      if (name === 'saved') return examples.filter(item => saved.has(item.id));
+      return D[name].map(id => byId.get(id));
+    };
+    function updateLink(item) {
+      // Share the selected replay, never the viewer's private saved list.
+      const url = new URL(location.href);
+      url.searchParams.set('example', item.id);
+      if (collection === 'appendix' || collection === 'all') url.searchParams.set('collection', collection);
+      else url.searchParams.delete('collection');
+      try { history.replaceState(history.state, '', url); } catch (_) {}
+    }
+    function showSelection() {
+      const marked = current && saved.has(current.id);
+      save.disabled = !!pending || !current;
+      save.setAttribute('aria-pressed', String(!!marked));
+      $('span', save).textContent = marked ? 'Saved' : 'Save';
+      save.title = current ? (marked ? 'Remove ' : 'Save ') + title(current) : 'Save example';
+      save.setAttribute('aria-label', save.title);
+      $('#saved-total').textContent = saved.size || '';
+      buttons.forEach((b, i) => {
+        b.setAttribute('aria-pressed', String(current === examples[i]));
+        b.classList.toggle('is-saved', saved.has(examples[i].id));
+        b.title = title(examples[i]) + (saved.has(examples[i].id) ? ' · Saved' : '');
+        b.setAttribute('aria-label', b.title);
+      });
+    }
+    function showCollection(name) {
+      collection = name;
+      gallery.dataset.collection = name;
+      filters.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
+      const items = members(name);
+      plates.replaceChildren(...items.map(item => {
+        const b = buttons[examples.indexOf(item)];
+        const thumb = $('img', b);
+        if (!thumb.hasAttribute('src')) thumb.src = 'media/replays/' + item.id + '/object.webp';
+        $('.ref', b).textContent = name === 'appendix' ? item.figure : '#' + number(item);
+        return b;
+      }));
+      plates.hidden = !items.length;
+      note.hidden = name !== 'saved';
+      copy.hidden = !saved.size;
+      manual.hidden = true;
+      message.textContent = !saved.size ? 'Use the bookmark to save examples here.' :
+        persistent ? 'Saved in this browser.' : 'Saved for this visit only.';
+      showSelection();
+      return items;
+    }
     const buttons = examples.map(item => {
       const b = make('button', 'choice');
       b.type = 'button';
+      b.dataset.id = item.id;
       b.setAttribute('aria-controls', 'rig');
-      b.setAttribute('aria-pressed', 'false');
-      const thumb = new Image(96,56);
+      const thumb = new Image(96, 56);
       thumb.alt = '';
-      thumb.src = 'media/replays/' + item.id + '/object.webp';
-      b.append(thumb, make('span', '', item.label));
-      b.onclick = () => choose(item);
-      plates.appendChild(b);
+      b.append(thumb, make('span', 'label', item.label), make('span', 'ref'));
+      b.onclick = () => {
+        choose(item);
+        if (rig.getBoundingClientRect().top < 0) rig.scrollIntoView({block: 'start'});
+      };
       return b;
     });
-    plates.hidden = deck.hidden = false;
+    filters.forEach(b => {
+      b.setAttribute('aria-controls', 'plates');
+      b.onclick = () => {
+        const items = showCollection(b.dataset.set);
+        const next = items.includes(current) ? current : items[0];
+        if (next) choose(next);
+        if (next && next === current && !pending) updateLink(next);
+      };
+    });
+    save.onclick = () => {
+      if (!current || pending) return;
+      if (saved.has(current.id)) saved.delete(current.id);
+      else saved.add(current.id);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify([...saved]));
+        persistent = true;
+      } catch (_) { persistent = false; }
+      const items = showCollection(collection);
+      if (collection === 'saved' && items.length && !items.includes(current)) choose(items[0]);
+      $('#live').textContent = title(current) + (saved.has(current.id) ? ' saved' : ' removed');
+    };
+    copy.onclick = async () => {
+      const text = members('saved').map(title).join('\n');
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        message.textContent = 'Copied ' + saved.size + (saved.size === 1 ? ' example.' : ' examples.');
+      } catch (_) {
+        manual.value = text;
+        manual.hidden = false;
+        manual.select();
+        message.textContent = 'Copy the selected list below.';
+      }
+    };
+    $('#appendix-total').textContent = D.appendix.length;
+    $('#total').textContent = examples.length;
+    gallery.hidden = deck.hidden = false;
     play.onclick = () => toggle('play');
     blink.onclick = () => toggle('blink');
     first.onclick = () => go(initial);
@@ -243,8 +358,15 @@
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) stop(); }).observe(rig);
     }
-    const requested = new URLSearchParams(location.search).get('example');
-    choose(examples.find(o => o.id === requested) || examples[0]);
+    const query = new URLSearchParams(location.search);
+    const requested = byId.get(query.get('example'));
+    let group = query.get('collection');
+    if (!['featured', 'appendix', 'all'].includes(group) || (requested && !members(group).includes(requested))) {
+      group = !requested || D.featured.includes(requested.id) ? 'featured' :
+        D.appendix.includes(requested.id) ? 'appendix' : 'all';
+    }
+    const items = showCollection(group);
+    choose(requested || items[0], false);
   }
   if (D) replay();
 
@@ -367,9 +489,9 @@
   }
   if (D) results();
 
-  /* ---------------- method figure: zoom dialog ---------------- */
-  var dlg = $('#lightbox'), figLink = $('#fig-link');
-  if (dlg && figLink && typeof dlg.showModal === 'function') {
+  /* ---------------- paper figures and method diagram ---------------- */
+  var dlg = $('#lightbox'), figLink;
+  if (dlg && typeof dlg.showModal === 'function') {
     var view = $('.lb-view', dlg), big = $('img', view), zbtn = $$('[data-z]', dlg), z = 'fit', drag = null, moved = false;
     var setZoom = function (v) {
       var rx = (view.scrollLeft + view.clientWidth / 2) / Math.max(1, view.scrollWidth);
@@ -383,13 +505,21 @@
     };
     var levels = ['fit', 1, 2];
     var nudge = function (dir) { var i = levels.indexOf(z); setZoom(levels[clamp((i < 0 ? 0 : i) + dir, 0, levels.length - 1)]); };
-    var open = function () {
-      if (!big.getAttribute('src')) big.src = figLink.getAttribute('href');
+    var open = function (link) {
+      figLink = link;
+      big.src = link.href;
+      big.alt = link.dataset.alt || 'Enlarged CommitStream method diagram';
+      dlg.setAttribute('aria-label', big.alt);
+      $('.lb-bar a', dlg).href = link.href;
       dlg.showModal();
       setZoom('fit');
       view.focus();
     };
-    figLink.addEventListener('click', function (e) { if (!plain(e)) return; e.preventDefault(); open(); });
+    $$('.zoom-link').forEach(link => link.addEventListener('click', e => {
+      if (!plain(e)) return;
+      e.preventDefault();
+      open(link);
+    }));
     big.addEventListener('load', function () { if (z !== 'fit') setZoom(z); });
     zbtn.forEach(function (b) { b.addEventListener('click', function () { setZoom(b.dataset.z === 'fit' ? 'fit' : parseFloat(b.dataset.z)); }); });
     $('[data-close]', dlg).addEventListener('click', function () { dlg.close(); });
