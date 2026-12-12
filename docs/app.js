@@ -1,4 +1,4 @@
-/* Local, frame-aligned renders. Load only the current object's three views. */
+/* Local, frame-aligned renders with progressive playback. */
 (function () {
   'use strict';
 
@@ -69,6 +69,9 @@
     if (views.some(v => !v.ctx)) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = initial, timer, mode, current, pending;
+    let active, source, recent;
+    const isPair = n => n === initial || n === frames;
+    const sequence = () => source && (source.sheets || source.motion);
 
     function focusArea(item) {
       const [x, y, x1, y1] = item.box;
@@ -84,12 +87,23 @@
         '<path d="'+line+'" stroke-dasharray="5 6"/>' + detail + '<g>' + focus + '</g></svg>';
     }
 
+    function position(n) {
+      scrub.value = n;
+      scrub.style.setProperty('--progress', (n-1)/(frames-1)*100 + '%');
+      scrub.setAttribute('aria-valuetext', 'Frame ' + n + ' of ' + frames);
+    }
     function render(next) {
       frame = clamp(next, 1, frames);
       const i = frame - 1;
-      const x = i % columns * width, y = Math.floor(i / columns) * height;
-      views.forEach(v => {
-        v.ctx.drawImage(v.sheet, x, y, width, height, 0, 0, width, height);
+      views.forEach((v, pane) => {
+        const draw = (image, x, y, w, h) => v.ctx.drawImage(image, x*w, y*h, w, h, 0, 0, width, height);
+        if (source.sheets) {
+          draw(source.sheets[pane], i % columns, Math.floor(i / columns), width, height);
+        } else if (source.pair && isPair(frame)) {
+          draw(source.pair, pane, frame === initial ? 0 : 1, 360, 222);
+        } else {
+          draw(source.motion, (i % 4) * views.length + pane, Math.floor(i / 4), 300, 185);
+        }
         v.canvas.setAttribute('aria-label', current.label + ', ' + $('.tag', v.el).textContent +
           ', frame ' + frame + ' of ' + frames);
         v.value.textContent = v.key === 'input'
@@ -97,35 +111,49 @@
           : current[v.key][i] + ' / ' + current.reference;
       });
       $('#count').textContent = String(frame).padStart(2, '0');
-      scrub.value = frame;
-      scrub.style.setProperty('--progress', (frame-1)/(frames-1)*100 + '%');
-      scrub.setAttribute('aria-valuetext', 'Frame ' + frame + ' of ' + frames);
+      position(frame);
       first.setAttribute('aria-current', String(frame === initial));
       last.setAttribute('aria-current', String(frame === frames));
     }
     function stop() {
       clearTimeout(timer);
+      if (source && source.resume) {
+        source.resume = null;
+        position(frame);
+      }
       mode = '';
       play.dataset.state = 'paused';
       play.setAttribute('aria-label', 'Play');
       blink.setAttribute('aria-pressed', 'false');
     }
+    function oncePlayable(then) {
+      if (sequence()) return then();
+      if (source.retry || active !== source) {
+        stop();
+        position(frame);
+        return;
+      }
+      source.resume = then;
+      play.dataset.state = 'waiting';
+      play.setAttribute('aria-label', 'Cancel pending playback');
+      motionFor(source);
+    }
     function go(n) {
       stop();
+      n = clamp(n, 1, frames);
+      if (!sequence() && !isPair(n)) {
+        position(n);
+        return oncePlayable(() => go(n));
+      }
       render(n);
       $('#live').textContent = current.label + ', frame ' + frame + ' of ' + frames;
     }
     function toggle(action) {
-      const wasPlaying = mode === action;
+      const wasPlaying = mode === action || (action === 'play' && source && source.resume);
       stop();
       if (wasPlaying || pending || !current) return;
       mode = action;
-      if (action === 'play') {
-        play.dataset.state = 'playing';
-        play.setAttribute('aria-label', 'Pause');
-      } else {
-        blink.setAttribute('aria-pressed', 'true');
-      }
+      if (action === 'blink') blink.setAttribute('aria-pressed', 'true');
       function tick() {
         if (action === 'play') {
           render(frame === frames ? 1 : frame + 1);
@@ -135,42 +163,163 @@
           timer = setTimeout(tick, reduced.matches ? 1400 : 850);
         }
       }
-      tick();
+      if (action === 'play') oncePlayable(() => {
+        play.dataset.state = 'playing';
+        play.setAttribute('aria-label', 'Pause');
+        tick();
+      });
+      else tick();
     }
 
-    function imageFor(id, key) {
+    // A small, single request covers both comparison frames in every pane.
+    // Preload only those pairs near the viewport, never 24 full replays.
+    const pairs = new Map(), visited = new Set();
+    const connection = navigator.connection;
+    const conserve = connection && (connection.saveData || /2g|3g/.test(connection.effectiveType));
+    const pathFor = (item, name) => 'media/replays/' + item.id + '/' + name + '.webp';
+    function pairFor(item, priority = 'low') {
+      let entry = pairs.get(item);
+      if (!entry) {
+        const img = new Image();
+        img.fetchPriority = priority;
+        img.src = pathFor(item, 'preview');
+        const ready = img.decode().then(() => {
+          if (img.naturalWidth !== 1080 || img.naturalHeight !== 444) throw Error('Bad preview');
+          return img;
+        }).catch(() => {
+          pairs.delete(item);
+          return null; // The original sheets can load independently.
+        });
+        entry = {img, ready};
+        pairs.set(item, entry);
+      }
+      if (priority === 'high') entry.img.fetchPriority = priority;
+      return entry.ready;
+    }
+
+    // Using the same image URLs lets the browser reuse its decoded image
+    // cache. Drop in-flight references when another selection takes over.
+    async function imageFor(job, key, w, h) {
       const img = new Image();
-      img.src = 'media/replays/' + id + '/' + key + '.webp';
-      return img.decode().then(() => {
-        if (img.naturalWidth !== columns*width || img.naturalHeight !== Math.ceil(frames/columns)*height) {
-          throw Error('Unexpected dimensions for ' + id);
-        }
+      const {signal} = job.controller;
+      const cancel = () => img.removeAttribute('src');
+      signal.addEventListener('abort', cancel);
+      img.fetchPriority = key === 'motion' ? 'high' : 'low';
+      img.src = pathFor(job.item, key);
+      try {
+        await img.decode();
+        if (img.naturalWidth !== w || img.naturalHeight !== h) throw Error('Bad sheet');
         return img;
+      } finally {
+        signal.removeEventListener('abort', cancel);
+      }
+    }
+
+    function controls() {
+      const busy = !!pending || !current;
+      $$('button', deck).forEach(el => el.disabled = busy);
+      scrub.disabled = busy;
+      save.disabled = busy;
+    }
+
+    function failed(job) {
+      if (job !== active) return;
+      job.retry = true;
+      if (pending) {
+        pending = null;
+        active = null;
+        showSelection();
+      }
+      stop();
+      rig.removeAttribute('aria-busy');
+      buttons.forEach(b => b.classList.remove('loading'));
+      controls();
+      const item = job.item;
+      status.textContent = 'Could not load the replay. ';
+      const a = make('a', '', item.animation ? 'Watch the ' + item.label.toLowerCase() + ' animation' : 'View frames 15 and 40');
+      a.href = item.animation ? (item.id === 'table' ? 'leg-replay' : item.id) + '.gif'
+        : pathFor(item, 'comparison');
+      status.appendChild(a);
+      status.hidden = false;
+    }
+
+    // Only request the compact 40-frame sheet when a non-key frame is
+    // needed before the originals arrive, or as a fallback if they fail.
+    function motionFor(job) {
+      if (job.motionTask) return job.motionTask;
+      job.motionTask = imageFor(job, 'motion', 3600, 1850).then(img => {
+        if (active !== job || job.sheets) return;
+        job.motion = img;
+        display(job);
+      }, () => null);
+      return job.motionTask;
+    }
+
+    function fullReplay(job) {
+      if (active !== job) return;
+      const sheets = views.map(v => imageFor(job, v.key, columns * width, Math.ceil(frames / columns) * height));
+      Promise.all(sheets).then(images => {
+        if (active !== job) return;
+        visited.add(job.item);
+        job.sheets = images;
+        job.motion = null;
+        recent = {item: job.item, sheets: images};
+        display(job);
+        job.controller.abort();
+      }, async () => {
+        if (active !== job) return;
+        await motionFor(job);
+        if (active !== job) return;
+        job.controller.abort();
+        if (!job.motion) failed(job);
       });
     }
 
     function choose(item, share = true) {
-      if (item === current && !pending) return;
-      const request = {share};
-      pending = request;
-      save.disabled = true;
+      if (active && item === active.item && !active.retry) {
+        status.hidden = true;
+        return;
+      }
       stop();
-      rig.setAttribute('aria-busy', 'true');
+      if (active) {
+        clearTimeout(active.start);
+        active.controller.abort();
+      }
+      const job = {item, share, controller: new AbortController()};
+      active = pending = job;
       status.hidden = true;
-      const loading = setTimeout(() => {
-        if (pending !== request) return;
-        status.textContent = 'Loading ' + item.label.toLowerCase() + '…';
-        status.hidden = false;
-      }, 300);
-      $$('button,input', deck).forEach(el => el.disabled = true);
+      rig.setAttribute('aria-busy', 'true');
+      controls();
       buttons.forEach((b, i) => b.classList.toggle('loading', item === examples[i]));
-      Promise.all(views.map(v => imageFor(item.id, v.key))).then(sheets => {
-        // A later selection may already be visible if the network reordered the responses.
-        if (pending !== request) return;
+      if (recent && recent.item === item) {
+        job.sheets = recent.sheets;
+        display(job);
+        return;
+      }
+      if (isPair(frame)) {
+        pairFor(item, 'high').then(img => {
+          if (!img || active !== job || source === job) return;
+          job.pair = img;
+          display(job);
+        });
+      } else {
+        motionFor(job);
+      }
+      // Skip expensive requests when browsing through many thumbnails.
+      job.start = setTimeout(() => fullReplay(job), share && !visited.has(item) ? 150 : 0);
+    }
+
+    function display(job) {
+      if (job !== active) return;
+      const {item} = job;
+      rig.dataset.quality = job.sheets ? 'full' : job.motion ? 'motion' : 'preview';
+      if (source !== job) {
+        source = job;
         current = item;
+        pending = null;
         $('#object-name').textContent = item.label;
         const clip = $('#clip'), paper = $('#paper-figure');
-        clip.href = item.animation || 'media/replays/' + item.id + '/comparison.webp';
+        clip.href = item.animation || pathFor(item, 'comparison');
         clip.textContent = item.animation ? 'Open the original animation ↗' : 'View frame 15 above frame 40 ↗';
         paper.hidden = !item.figure;
         if (item.figure) {
@@ -186,9 +335,8 @@
           ? 'By frame 40, AdaPoinTr loses part of the table leg. CommitStream keeps it in place.'
           : item.label + ' · Frame 40 · ' + item.native[frames - 1] + ' → ' +
             item.method[frames - 1] + ' of ' + item.reference + ' local matches.';
-        if (request.share) updateLink(item);
-        views.forEach((v, i) => {
-          v.sheet = sheets[i];
+        if (job.share) updateLink(item);
+        views.forEach(v => {
           v.canvas.removeAttribute('aria-hidden');
           v.canvas.setAttribute('role', 'img');
           const stage = $('.stage', v.el);
@@ -196,27 +344,22 @@
           if (old) old.remove();
           stage.insertAdjacentHTML('beforeend', focusArea(item));
         });
-        render(frame);
-        rig.classList.add('ready');
-        status.hidden = true;
-      }).catch(() => {
-        if (pending !== request) return;
-        status.textContent = 'Could not load the replay. ';
-        const a = make('a', '', item.animation ? 'Watch the ' + item.label.toLowerCase() + ' animation' : 'View frames 15 and 40');
-        a.href = item.animation ? (item.id === 'table' ? 'leg-replay' : item.id) + '.gif'
-          : 'media/replays/' + item.id + '/comparison.webp';
-        status.appendChild(a);
-        status.hidden = false;
-      }).finally(() => {
-        clearTimeout(loading);
-        if (pending !== request) return;
-        pending = null;
         showSelection();
+        rig.classList.add('ready');
         rig.removeAttribute('aria-busy');
         buttons.forEach(b => b.classList.remove('loading'));
-        $$('button,input', deck).forEach(el => el.disabled = !current);
-      });
+      }
+      // Once visible, upgrades only repaint the current frame. They never
+      // restart the clock, change the selected object or move the scrubber.
+      render(frame);
+      controls();
+      if (job.resume && sequence()) {
+        const resume = job.resume;
+        job.resume = null;
+        resume();
+      }
     }
+
     // The same replay can be reached from several collections.
     const gallery = $('#gallery'), filters = $$('#collections button');
     const save = $('#save-choice'), copy = $('#copy-list'), note = $('#save-note');
@@ -282,10 +425,21 @@
       showSelection();
       return items;
     }
+    const near = !conserve && 'IntersectionObserver' in window && new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        near.unobserve(entry.target);
+        pairFor(byId.get(entry.target.dataset.id));
+      }
+    }, {rootMargin: '64px 0px'});
     const buttons = examples.map(item => {
       const b = make('button', 'choice');
       b.type = 'button';
       b.dataset.id = item.id;
+      if (near) near.observe(b);
+      if (!conserve) {
+        b.onpointerenter = b.onfocus = () => pairFor(item);
+      }
       b.setAttribute('aria-controls', 'rig');
       const thumb = new Image(96, 56);
       thumb.alt = '';

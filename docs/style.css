@@ -102,6 +102,16 @@ h1 span { color: var(--blue); }
 #play svg { stroke: none; fill: currentColor; width: 22px; height: 22px; }
 #play:hover { background: #08389e; }
 #play[data-state="paused"] .i-pause, #play[data-state="playing"] .i-play { display: none; }
+#play[data-state="waiting"] svg { display: none; }
+#play[data-state="waiting"]::after, .choice.loading::before {
+  content: ''; border: 2px solid currentColor; border-right-color: transparent;
+  width: 14px; height: 14px; border-radius: 50%; animation: spin .8s linear infinite;
+}
+.choice.loading::before { position: absolute; top: 6px; left: 6px; width: 10px; height: 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #play[data-state="waiting"]::after, .choice.loading::before { animation: none; }
+}
 #prev svg { transform: scaleX(-1); }
 .readout { color: var(--gray); font-size: 14px; word-spacing: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .readout b { color: var(--ink); font-weight: 700; }
