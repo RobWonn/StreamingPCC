@@ -1,46 +1,34 @@
 # CommitStream
 
-CommitStream maintains an append-only set of 3D points across a sequence of partial observations. This repository evaluates the fixed `bounded-v1` policy against native predictions for 13 backbones on OrbitScan-v2 and reproduces the four AdaPoinTr variants in Table 3.
+CommitStream maintains an append-only set of predicted 3D points as a scan arrives frame by frame. The main experiment compares native predictions and CommitStream on 13 frozen backbones across 4,631 validation and 4,663 test episodes of OrbitScan-v2.
 
 ![A table leg predicted at frame 15 partly disappears in later AdaPoinTr outputs. CommitStream retains the orange committed points as the scan advances to frame 40.](docs/leg-replay.gif)
 
-[Table 1](reference/comparison.csv) · [Table 3](reference/table3.csv) · [Checkpoint and split hashes](reference/checkpoints.json) · [Backbone setup](BACKBONES.md)
+[Main results](reference/comparison.csv) · [Backbone setup](BACKBONES.md) · [Evaluation weights](https://huggingface.co/RobWonn/StreamingPCC-Backbones) · [Dataset manifests](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan-v2)
 
-Both tables were regenerated from archived episode records. The release includes inference, streaming, evaluation and aggregation. Data, checkpoints, third-party model code, training and cluster tools are excluded.
+## Setup
 
-## Try the operator
-
-Run commands from the repository root. Install a PyTorch build suitable for your hardware and the remaining requirements. The example and CPU tests work without checkpoints or benchmark data.
+Install a CUDA-enabled PyTorch build for your hardware, the requirements below and the dependencies of the backbone you plan to run. Build the radius-search kernel on the target GPU.
 
 ```bash
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
+python -m commitstream.build
 ```
 
-```python
-import torch
-from commitstream.operator import CommitStream
+Set `NVCC` if the CUDA compiler is outside your search path. The tested environment and source revisions are listed in [BACKBONES.md](BACKBONES.md).
 
-stream = CommitStream(seed=0)
-observed = torch.tensor([[0.0, 0.0, 0.0]])
-predicted = torch.tensor([[0.004, 0.0, 0.0], [0.2, 0.0, 0.0]])
-for _ in range(2):
-    output = stream.step(predicted, observed)
-print(output.shape, stream.bank.shape)
-```
+## Data and weights
 
-The example emits two points and commits one on the second frame. Start a new stream for each episode. Pass the current native prediction and **all observations so far** as float32 tensors of shape `[N, 3]` on one device. The bank represents the state after the update. The output combines the previous bank with current predictions farther than 15 mm from that bank. Empty observation prefixes produce empty outputs. The operator has no access to ground truth or visibility masks.
+The dataset repository provides the original split indices. GPU evaluation additionally requires the OrbitScan-v2 episode files and their matching FedMEPC-MultiAgent-v2 ground truth. The current release includes the indices only. Use the original ground-truth point order because each visibility bit refers to one of those points.
 
-For full runs, build the optional radius search kernel on the target GPU. Set `NVCC` if the compiler is outside your search path. Rebuild for a different GPU architecture. Without the shared library, the evaluator uses a slower chunked PyTorch implementation.
+From the repository root, use the Hugging Face CLI to download the indices and the 11 fine-tuned backbone weights:
 
 ```bash
-python -m commitstream.build
-python -m unittest discover -s tests -v
+hf download RobWonn/StreamingPCC-OrbitScan-v2 --repo-type dataset --revision 4f593e4df8f2e7c7638a87b04d14a87b00e2d1a8 --include 'OrbitScan-v2/index-*.json' SHA256SUMS --local-dir data
+(cd data && sha256sum -c SHA256SUMS)
+hf download RobWonn/StreamingPCC-Backbones --revision 72cda1400079802d7a779cdea5a5513771e31281 --include 'checkpoints/*.pth' SHA256SUMS --local-dir .
+sha256sum -c SHA256SUMS
 ```
-
-## Prepare the data
-
-Use the original OrbitScan-v2 indices and the matching FedMEPC-MultiAgent-v2 ground truth. The root passed to `--data` contains both directories.
 
 ```text
 data/
@@ -49,82 +37,39 @@ data/
     index-test.json
     episodes-val/<category>/<object>.npz
     episodes-test/<category>/<object>.npz
-  FedMEPC-MultiAgent-v2/
-    <gt_path>
+  FedMEPC-MultiAgent-v2/<gt_path>
+checkpoints/<model>.pth
+third_party/<backbone>/
 ```
 
-Each index has an `episodes` array. Entries contain `path` relative to `OrbitScan-v2` and `category`. Validation has 4,631 episodes and test has 4,663. Even a short run reads the complete index. Each episode file contains the following arrays in the original coordinate system.
+Each episode provides `points`, `frame_sizes`, `vis_masks`, `category` and `gt_path`. Each ground-truth file provides `points` with shape `[16384, 3]`. For all 13 models, add the two official zero-shot weights and prepare the source trees following [BACKBONES.md](BACKBONES.md).
 
-| Key | Content |
-| --- | --- |
-| `points` | Concatenated observations in frame order, shape `[N, 3]` |
-| `frame_sizes` | 40 integer counts that sum to N |
-| `vis_masks` | Ground-truth visibility, uint8 `[40, 2048]` packed with NumPy's default bit order |
-| `category`, `gt_path` | Scalar strings for the category and relative target file |
+## Run experiment
 
-Each target file has a `points` array of shape `[16384, 3]`. The mask columns refer to that exact point ordering. Distances use the dataset scale, with 0.01 corresponding to 1 cm.
-
-## Run the main experiment
-
-Follow [the backbone setup](BACKBONES.md) for source trees and weights. The runner isolates each model in its own process. Start with a small run, then use a separate output directory for the complete experiment.
+Start with two validation and two test episodes on AdaPoinTr, then run the full comparison in a separate output directory.
 
 ```bash
-python run_all.py --models pcn adapointr --limit 2 --output runs/smoke
+python run_all.py --models adapointr --limit 2 --output runs/smoke
 python run_all.py --output runs/full
 ```
 
-For a single model with custom paths, use the evaluator and reporter directly.
+The first command writes `runs/smoke/preview.csv`. The second runs all 13 backbones and writes `runs/full/comparison.csv`. Select individual backbones with `--models` or override paths with `--data`, `--repos` and `--checkpoints`. The paper's full results are in [reference/comparison.csv](reference/comparison.csv).
+
+To rerun the streaming policy and metrics from saved native predictions:
 
 ```bash
-python -m commitstream.evaluate --model pcn --data data \
-  --repo third_party/PCN-PyTorch --weights checkpoints/pcn.pth --output runs/pcn
-python -m commitstream.report --models pcn --output runs/pcn
+python -m commitstream.evaluate --model adapointr --data data --predictions predictions/adapointr --output runs/replay
+python -m commitstream.report --models adapointr --output runs/replay
 ```
 
-To evaluate saved native predictions, replace the model source and checkpoint with `--predictions`. The directory contains `val/00000.npy`, `test/00000.npy` and subsequent files. Each file holds float32 predictions in benchmark coordinates with shape `[40, 16384, 3]`, or `[40, 2048, 3]` for P2C. File numbers are zero-based positions **after** independently shuffling each index with `numpy.random.RandomState(12345).shuffle`. Keep the cache immutable and use the same resolved directory for all shards. The header identifies the cache by a hash of its path.
+Store the float32 predictions as `val/00000.npy`, `test/00000.npy`, etc., under the prediction directory. Each file holds 40 frames of 16,384 points, or 2,048 for P2C. Episode numbering follows the zero-based order after shuffling each split with `numpy.random.RandomState(12345).shuffle`. For multiple GPUs, pass a common `--shards K` and distinct `--shard j` to each evaluator and aggregate after all shards finish.
+
+To regenerate the main table from the archived episode measurements, download the archive from the [results release](https://github.com/RobWonn/StreamingPCC/releases/tag/tables-v1) and run:
 
 ```bash
-python -m commitstream.evaluate --model adapointr --predictions predictions/adapointr \
-  --data data --limit 2 --output runs/replay
-python -m commitstream.report --models adapointr --partial --output runs/replay
+tar -xzf CommitStream-tables-v1.tar.gz
+python -m commitstream.report --output tables-v1/runs
 ```
-
-- The default device is CUDA. CPU replay is available with `--device cpu`. Third-party backbones generally require CUDA.
-- The default evaluates both splits. Use `--split val` or `--split test` to run them separately. For parallel evaluation, run one process per GPU with the same `--shards K` and a distinct `--shard j` from 0 to K − 1. Each worker handles indices with `i % K == j`.
-- Each worker writes one JSONL file per split under `<output>/<model>/`. Repeat the command to resume. Use one writer per shard and a fresh output directory when changing inputs, settings or code.
-- The reporter checks episode coverage, duplicate paths, split indices and run metadata. Run it after both splits finish. Complete runs produce `comparison.csv`. Use `--partial` for a `preview.csv` with both splits represented. Incomplete runs leave the validation decision blank.
-- The reference runs used default PyTorch kernels. Different GPUs and parallel reductions can change predictions. For GeoFormer and SVDFormer in particular, `--deterministic` requests deterministic PyTorch operations and warns about unsupported operations. Exact replay is easiest from saved predictions.
-
-## Reproduce Table 3
-
-Run the four admission variants on the AdaPoinTr test split with the same weights and repository layout as Table 1.
-
-```bash
-python run_all.py --ablation --output runs/full
-```
-
-To replay cached AdaPoinTr predictions, use the same shuffled `test/*.npy` files described above.
-
-```bash
-python -m commitstream.evaluate --ablation --model adapointr \
-  --data data --predictions predictions/adapointr --output runs/replay
-python -m commitstream.report --ablation --output runs/replay
-```
-
-The evaluator reads or generates each episode's raw predictions once. All variants start with empty state and the same sampling seed. They share the support threshold, the 416-point in-band limit and the 420-point total limit per update.
-
-| CSV variant | Paper row | In-band consensus (C) | Bounded extrapolation (E) |
-| --- | --- | --- | --- |
-| `support` | Support | Off | Off |
-| `support_c` | Support + C | On | Off |
-| `support_e` | Support + E | Off | On |
-| `full` | Full (C + E) | On | On |
-
-C extends direct support to points less than 15 mm from observations when they match all three previous raw predictions. E permits matches at least 15 mm from observations, up to 1% of the committed set. E still requires all three matches when C is off. The default `CommitStream()` enables both. For example, `CommitStream(in_band_consensus=False, extrapolation=True)` runs Support + E.
-
-Each output directory keeps Table 3 shards under `ablation/adapointr/` and the four summary rows in `table3.csv`. A quick check with `python run_all.py --ablation --limit 2 --output runs/check` writes `table3-preview.csv`. With the two separate commands, pair `--limit` with `--partial` on the reporter. Use a fresh directory for full runs. For multiple GPUs, pass `--shards K --shard j` to each evaluator and run the reporter once after all workers finish.
-
-Compare the full run with [reference/table3.csv](reference/table3.csv). Each row covers 4,663 test episodes, including 4,653 with unseen targets. Take-back pools valid frame pairs. The `full` row uses the same policy and metrics as the AdaPoinTr row of Table 1. The ablation uses fixed thresholds and requires no validation pass.
 
 ## Protocol
 
@@ -142,7 +87,7 @@ After frame 1, at most 416 new points per frame enter through observation suppor
 | `val_violations`, `test_violations` | Episodes in which **more than 1%** of committed points fall farther than 15 mm from ground truth at any update. |
 | `extrapolated_error_pct` | Percentage of all extrapolated commitments farther than 15 mm from ground truth, pooled over test episodes. |
 
-The validation statistic is the lower binomial tail at episode risk 0.01, evaluated separately for each fixed policy and backbone at level 0.05. It is a retrospective, pointwise diagnostic. The splits were inspected during development and three object identifiers occur in both splits. No simultaneous or independent post-selection guarantee is claimed.
+The validation statistic is the lower binomial tail at episode risk 0.01, evaluated separately for each fixed policy and backbone at level 0.05. It is a retrospective, pointwise diagnostic. The splits were inspected during development. Test shares 35 object identifiers with training and three with validation. Excluding both sets and retaining the first episode per remaining object leaves 4,621 test objects. No simultaneous or independent post-selection guarantee is claimed.
 
 On these clean synthetic episodes, observations lie on the target. The supported path is therefore within the error radius by construction, and the count constraint caps the remaining fraction at 1%. Zero episode violations can coexist with errors among extrapolations. This bound does not extend to noisy observations.
 
