@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://robwonn.github.io/StreamingPCC/"><img src="docs/media/project.png" width="125" alt="Project page"></a>
-  <a href="https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan"><img src="docs/media/dataset.png" width="125" alt="Hugging Face dataset"></a>
+  <a href="https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan#orbitscan"><img src="docs/media/dataset.png" width="125" alt="Hugging Face dataset"></a>
   <a href="https://huggingface.co/RobWonn/StreamingPCC-Backbones"><img src="docs/media/weights.png" width="125" alt="Hugging Face weights (access required)" title="Access required"></a>
   <picture><img src="docs/media/arxiv.png" width="125" alt="arXiv (coming soon)"></picture>
 </p>
