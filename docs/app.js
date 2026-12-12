@@ -333,7 +333,7 @@
         $('.model-prefix').textContent = item.model + ' + ';
         $('#caption').textContent = item.id === 'table'
           ? 'By frame 40, AdaPoinTr loses part of the table leg. CommitStream keeps it in place.'
-          : item.label + ' · Frame 40 · ' + item.native[frames - 1] + ' → ' +
+          : (item.detail || item.label) + ' · Frame 40 · ' + item.native[frames - 1] + ' → ' +
             item.method[frames - 1] + ' of ' + item.reference + ' local matches.';
         if (job.share) updateLink(item);
         views.forEach(v => {
@@ -367,7 +367,7 @@
     const storageKey = 'commitstream.saved.v1';
     const byId = new Map(examples.map(item => [item.id, item]));
     const number = item => String(examples.indexOf(item) + 1).padStart(2, '0');
-    const title = item => '#' + number(item) + ' · ' + item.label + ' · ' + item.model +
+    const title = item => '#' + number(item) + ' · ' + (item.shortName || item.label) + ' · ' + item.model +
       (item.figure ? ' · Fig. ' + item.figure.split('.')[0] + ', row ' + item.figure.split('.')[1] : '');
     const saved = new Set();
     let collection = 'featured', persistent = true;
@@ -413,6 +413,7 @@
         const b = buttons[examples.indexOf(item)];
         const thumb = $('img', b);
         if (!thumb.hasAttribute('src')) thumb.src = 'media/replays/' + item.id + '/object.webp';
+        $('.label', b).textContent = name === 'featured' && item.shortName ? item.shortName : item.label;
         $('.ref', b).textContent = name === 'appendix' ? item.figure : '#' + number(item);
         return b;
       }));
