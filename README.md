@@ -24,7 +24,7 @@
     <source media="(max-width: 700px)" srcset=".github/readme/table-small.gif">
     <img width="100%" src=".github/readme/table.gif" alt="By frame 40, AdaPoinTr loses part of the table leg. It matches 384 of 533 reference points in the inset. With CommitStream it matches 532.">
   </picture></a><br>
-  <sub>Each match is a reference point on the leg within 3 cm of a prediction. &nbsp; <a href="https://robwonn.github.io/StreamingPCC/?collection=all#examples">Explore&nbsp;all&nbsp;24&nbsp;scans&nbsp;→</a></sub>
+  <sub>Each match is a reference point on the leg within 3 cm of a prediction. &nbsp; <a href="https://robwonn.github.io/StreamingPCC/#examples">Explore&nbsp;all&nbsp;10&nbsp;scans&nbsp;→</a></sub>
 </p>
 
 ## Setup
@@ -153,29 +153,24 @@ Across **4,663 clean test sequences**, all 13 backbones retain more correct geom
 
 ### OrbitScan
 
-OrbitScan contains **30,936 sequences** across eight object categories. Each frame adds a new patch of surface as the camera circles the object. Select one of these eight examples to compare both completions over 40 frames.
+OrbitScan contains **30,936 sequences** across eight object categories. Each frame adds a new patch of surface as the camera circles the object. Select one of these ten examples to compare both completions over 40 frames.
 
 <p align="center">
-  <a href="https://robwonn.github.io/StreamingPCC/?example=table#examples"><img width="11%" src="docs/media/replays/table/object.webp" alt="Long table · table leg · AdaPoinTr" title="Long table · table leg · AdaPoinTr"></a>
-  <a href="https://robwonn.github.io/StreamingPCC/?example=sofa#examples"><img width="11%" src="docs/media/replays/sofa/object.webp" alt="Sofa · sofa corner · AdaPoinTr" title="Sofa · sofa corner · AdaPoinTr"></a>
-  <a href="https://robwonn.github.io/StreamingPCC/?example=lamp-3#examples"><img width="11%" src="docs/media/replays/lamp-3/object.webp" alt="Lamp · lampshade rim · AdaPoinTr" title="Lamp · lampshade rim · AdaPoinTr"></a>
-  <a href="https://robwonn.github.io/StreamingPCC/?example=s2-3#examples"><img width="11%" src="docs/media/replays/s2-3/object.webp" alt="Round table · sloping table base · PointAttN" title="Round table · sloping table base · PointAttN"></a>
-  <a href="https://robwonn.github.io/StreamingPCC/?example=airplane#examples"><img width="11%" src="docs/media/replays/airplane/object.webp" alt="Airplane · wingtip · AdaPoinTr" title="Airplane · wingtip · AdaPoinTr"></a>
-  <a href="https://robwonn.github.io/StreamingPCC/?example=s1-1#examples"><img width="11%" src="docs/media/replays/s1-1/object.webp" alt="Chair · chair leg · AdaPoinTr" title="Chair · chair leg · AdaPoinTr"></a>
-  <a href="https://robwonn.github.io/StreamingPCC/?example=watercraft#examples"><img width="11%" src="docs/media/replays/watercraft/object.webp" alt="Watercraft · stern · PointAttN" title="Watercraft · stern · PointAttN"></a>
-  <a href="https://robwonn.github.io/StreamingPCC/?example=car#examples"><img width="11%" src="docs/media/replays/car/object.webp" alt="Car · rear corner · AdaPoinTr" title="Car · rear corner · AdaPoinTr"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=table#examples"><img width="9%" src="docs/media/replays/table/object.webp" alt="Long table · AdaPoinTr" title="Long table · AdaPoinTr"></a><a href="https://robwonn.github.io/StreamingPCC/?example=sofa#examples"><img width="9%" src="docs/media/replays/sofa/object.webp" alt="Sofa · sofa corner · AdaPoinTr" title="Sofa · sofa corner · AdaPoinTr"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=lamp-3#examples"><img width="9%" src="docs/media/replays/lamp-3/object.webp" alt="Lamp · lampshade rim · AdaPoinTr" title="Lamp · lampshade rim · AdaPoinTr"></a><a href="https://robwonn.github.io/StreamingPCC/?example=s2-3#examples"><img width="9%" src="docs/media/replays/s2-3/object.webp" alt="Round table · sloping table base · PointAttN" title="Round table · sloping table base · PointAttN"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=airplane#examples"><img width="9%" src="docs/media/replays/airplane/object.webp" alt="Airplane · wingtip · AdaPoinTr" title="Airplane · wingtip · AdaPoinTr"></a><a href="https://robwonn.github.io/StreamingPCC/?example=s1-1#examples"><img width="9%" src="docs/media/replays/s1-1/object.webp" alt="Chair · chair leg · AdaPoinTr" title="Chair · chair leg · AdaPoinTr"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=boat-2#examples"><img width="9%" src="docs/media/replays/boat-2/object.webp" alt="Watercraft · AdaPoinTr" title="Watercraft · AdaPoinTr"></a><a href="https://robwonn.github.io/StreamingPCC/?example=car#examples"><img width="9%" src="docs/media/replays/car/object.webp" alt="Car · rear corner · AdaPoinTr" title="Car · rear corner · AdaPoinTr"></a>
+  <a href="https://robwonn.github.io/StreamingPCC/?example=s2-1#examples"><img width="9%" src="docs/media/replays/s2-1/object.webp" alt="Chandelier · curved arm · AdaPoinTr" title="Chandelier · curved arm · AdaPoinTr"></a><a href="https://robwonn.github.io/StreamingPCC/?example=s1-3#examples"><img width="9%" src="docs/media/replays/s1-3/object.webp" alt="Jet · wing edge · PointAttN" title="Jet · wing edge · PointAttN"></a>
 </p>
 
 <details>
-<summary>OrbitScan animation and original comparisons</summary>
+<summary>OrbitScan animation</summary>
 
 The newest patch is orange. Previous observations are blue.
 
 <p align="center">
   <a href="https://robwonn.github.io/StreamingPCC/#scan"><img src="docs/orbitscan.gif" width="640" alt="The camera gathers a new orange patch at each step. Earlier observations appear in blue."></a>
 </p>
-
-[Table · AdaPoinTr](docs/leg-replay.gif) · [Airplane · AdaPoinTr](docs/airplane.gif) · [Watercraft · PointAttN](docs/watercraft.gif) · [Chair · PoinTr](docs/chair.gif) · [Lamp · SnowflakeNet](docs/lamp.gif) · [Cabinet · AdaPoinTr](docs/cabinet.gif) · [Sofa · AdaPoinTr](docs/sofa.gif)
 
 </details>
 

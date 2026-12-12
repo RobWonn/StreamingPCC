@@ -172,7 +172,7 @@
     }
 
     // A small, single request covers both comparison frames in every pane.
-    // Preload only those pairs near the viewport, never 24 full replays.
+    // Only prepare pairs near the viewport. Full replays load on selection.
     const pairs = new Map(), visited = new Set();
     const connection = navigator.connection;
     const conserve = connection && (connection.saveData || /2g|3g/.test(connection.effectiveType));
@@ -219,7 +219,6 @@
       const busy = !!pending || !current;
       $$('button', deck).forEach(el => el.disabled = busy);
       scrub.disabled = busy;
-      save.disabled = busy;
     }
 
     function failed(job) {
@@ -228,7 +227,6 @@
       if (pending) {
         pending = null;
         active = null;
-        showSelection();
       }
       stop();
       rig.removeAttribute('aria-busy');
@@ -317,16 +315,16 @@
         source = job;
         current = item;
         pending = null;
-        $('#object-name').textContent = item.label;
+        $('#object-name').textContent = item.shortName || item.label;
         const clip = $('#clip'), paper = $('#paper-figure');
         clip.href = item.animation || pathFor(item, 'comparison');
         clip.textContent = item.animation ? 'Open the original animation ↗' : 'View frame 15 above frame 40 ↗';
         paper.hidden = !item.figure;
         if (item.figure) {
           const [figure, row] = item.figure.split('.');
-          paper.href = 'media/figures/' + figure.toLowerCase() + '.webp';
+          paper.href = 'media/figures/' + figure.toLowerCase() + '-' + row + '.webp';
           paper.textContent = 'Fig. ' + figure + ' · Row ' + row + ' ↗';
-          paper.dataset.alt = 'Figure ' + figure + ' at frames 15 and 40. ' + item.label + ' appears in row ' + row + '.';
+          paper.dataset.alt = 'Figure ' + figure + ', row ' + row + '. ' + item.label + ' at frames 15 and 40.';
         }
         $('#live').textContent = title(item) + ', frame ' + frame + ' of ' + frames;
         $('#model').textContent = item.model;
@@ -344,7 +342,7 @@
           if (old) old.remove();
           stage.insertAdjacentHTML('beforeend', focusArea(item));
         });
-        showSelection();
+        buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(examples[i] === item)));
         rig.classList.add('ready');
         rig.removeAttribute('aria-busy');
         buttons.forEach(b => b.classList.remove('loading'));
@@ -360,72 +358,18 @@
       }
     }
 
-    // The same replay can be reached from several collections.
-    const gallery = $('#gallery'), filters = $$('#collections button');
-    const save = $('#save-choice'), copy = $('#copy-list'), note = $('#save-note');
-    const message = $('#save-message'), manual = $('#manual-copy');
-    const storageKey = 'commitstream.saved.v1';
     const byId = new Map(examples.map(item => [item.id, item]));
-    const number = item => String(examples.indexOf(item) + 1).padStart(2, '0');
-    const title = item => '#' + number(item) + ' · ' + (item.shortName || item.label) + ' · ' + item.model +
+    const title = item => (item.shortName || item.label) + ' · ' + item.model +
       (item.figure ? ' · Fig. ' + item.figure.split('.')[0] + ', row ' + item.figure.split('.')[1] : '');
-    const saved = new Set();
-    let collection = 'featured', persistent = true;
-    try {
-      const list = JSON.parse(localStorage.getItem(storageKey) || '[]');
-      if (Array.isArray(list)) list.forEach(id => { if (byId.has(id)) saved.add(id); });
-    } catch (_) { persistent = false; }
 
-    const members = name => {
-      if (name === 'all') return examples;
-      if (name === 'saved') return examples.filter(item => saved.has(item.id));
-      return D[name].map(id => byId.get(id));
-    };
     function updateLink(item) {
-      // Share the selected replay, never the viewer's private saved list.
       const url = new URL(location.href);
-      url.searchParams.set('example', item.id);
-      if (collection === 'appendix' || collection === 'all') url.searchParams.set('collection', collection);
-      else url.searchParams.delete('collection');
+      url.searchParams.delete('collection');
+      if (item) url.searchParams.set('example', item.id);
+      else url.searchParams.delete('example');
       try { history.replaceState(history.state, '', url); } catch (_) {}
     }
-    function showSelection() {
-      const marked = current && saved.has(current.id);
-      save.disabled = !!pending || !current;
-      save.setAttribute('aria-pressed', String(!!marked));
-      $('span', save).textContent = marked ? 'Saved' : 'Save';
-      save.title = current ? (marked ? 'Remove ' : 'Save ') + title(current) : 'Save example';
-      save.setAttribute('aria-label', save.title);
-      $('#saved-total').textContent = saved.size || '';
-      buttons.forEach((b, i) => {
-        b.setAttribute('aria-pressed', String(current === examples[i]));
-        b.classList.toggle('is-saved', saved.has(examples[i].id));
-        b.title = title(examples[i]) + (saved.has(examples[i].id) ? ' · Saved' : '');
-        b.setAttribute('aria-label', b.title);
-      });
-    }
-    function showCollection(name) {
-      collection = name;
-      gallery.dataset.collection = name;
-      filters.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === name)));
-      const items = members(name);
-      plates.replaceChildren(...items.map(item => {
-        const b = buttons[examples.indexOf(item)];
-        const thumb = $('img', b);
-        if (!thumb.hasAttribute('src')) thumb.src = 'media/replays/' + item.id + '/object.webp';
-        $('.label', b).textContent = name === 'featured' && item.shortName ? item.shortName : item.label;
-        $('.ref', b).textContent = name === 'appendix' ? item.figure : '#' + number(item);
-        return b;
-      }));
-      plates.hidden = !items.length;
-      note.hidden = name !== 'saved';
-      copy.hidden = !saved.size;
-      manual.hidden = true;
-      message.textContent = !saved.size ? 'Use the bookmark to save examples here.' :
-        persistent ? 'Saved in this browser.' : 'Saved for this visit only.';
-      showSelection();
-      return items;
-    }
+
     const near = !conserve && 'IntersectionObserver' in window && new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
@@ -433,61 +377,29 @@
         pairFor(byId.get(entry.target.dataset.id));
       }
     }, {rootMargin: '64px 0px'});
+
     const buttons = examples.map(item => {
       const b = make('button', 'choice');
       b.type = 'button';
       b.dataset.id = item.id;
-      if (near) near.observe(b);
-      if (!conserve) {
-        b.onpointerenter = b.onfocus = () => pairFor(item);
-      }
+      b.title = title(item);
+      b.setAttribute('aria-label', b.title);
+      b.setAttribute('aria-pressed', 'false');
       b.setAttribute('aria-controls', 'rig');
       const thumb = new Image(96, 56);
       thumb.alt = '';
-      b.append(thumb, make('span', 'label', item.label), make('span', 'ref'));
+      thumb.src = pathFor(item, 'object');
+      b.append(thumb, make('span', 'label', item.shortName || item.label));
+      if (near) near.observe(b);
+      if (!conserve) b.onpointerenter = b.onfocus = () => pairFor(item);
       b.onclick = () => {
         choose(item);
         if (rig.getBoundingClientRect().top < 0) rig.scrollIntoView({block: 'start'});
       };
       return b;
     });
-    filters.forEach(b => {
-      b.setAttribute('aria-controls', 'plates');
-      b.onclick = () => {
-        const items = showCollection(b.dataset.set);
-        const next = items.includes(current) ? current : items[0];
-        if (next) choose(next);
-        if (next && next === current && !pending) updateLink(next);
-      };
-    });
-    save.onclick = () => {
-      if (!current || pending) return;
-      if (saved.has(current.id)) saved.delete(current.id);
-      else saved.add(current.id);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify([...saved]));
-        persistent = true;
-      } catch (_) { persistent = false; }
-      const items = showCollection(collection);
-      if (collection === 'saved' && items.length && !items.includes(current)) choose(items[0]);
-      $('#live').textContent = title(current) + (saved.has(current.id) ? ' saved' : ' removed');
-    };
-    copy.onclick = async () => {
-      const text = members('saved').map(title).join('\n');
-      if (!text) return;
-      try {
-        await navigator.clipboard.writeText(text);
-        message.textContent = 'Copied ' + saved.size + (saved.size === 1 ? ' example.' : ' examples.');
-      } catch (_) {
-        manual.value = text;
-        manual.hidden = false;
-        manual.select();
-        message.textContent = 'Copy the selected list below.';
-      }
-    };
-    $('#appendix-total').textContent = D.appendix.length;
-    $('#total').textContent = examples.length;
-    gallery.hidden = deck.hidden = false;
+    plates.replaceChildren(...buttons);
+    plates.hidden = deck.hidden = false;
     play.onclick = () => toggle('play');
     blink.onclick = () => toggle('blink');
     first.onclick = () => go(initial);
@@ -515,13 +427,8 @@
     }
     const query = new URLSearchParams(location.search);
     const requested = byId.get(query.get('example'));
-    let group = query.get('collection');
-    if (!['featured', 'appendix', 'all'].includes(group) || (requested && !members(group).includes(requested))) {
-      group = !requested || D.featured.includes(requested.id) ? 'featured' :
-        D.appendix.includes(requested.id) ? 'appendix' : 'all';
-    }
-    const items = showCollection(group);
-    choose(requested || items[0], false);
+    if (query.has('collection') || (query.has('example') && !requested)) updateLink(requested);
+    choose(requested || examples[0], false);
   }
   if (D) replay();
 
