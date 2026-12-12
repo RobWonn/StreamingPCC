@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>CommitStream — Towards Reliable Streaming Point Cloud Completion: A Benchmark and a Training-Free Commitment Operator</title>
+  <meta name="description" content="A table leg can appear in one completion and disappear in the next. CommitStream preserves supported geometry as a frozen model updates its prediction from a growing scan.">
+  <meta property="og:title" content="CommitStream · Streaming point cloud completion">
+  <meta property="og:description" content="A table leg can appear in one completion and disappear in the next. CommitStream preserves supported geometry as a frozen model updates its prediction from a growing scan.">
+  <meta property="og:image" content="https://robwonn.github.io/StreamingPCC/media/cover.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="content.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#compare">Skip to the comparison</a>
+
+  <header class="bar">
+    <div class="wrap bar-in">
+      <a class="mark" href="#top">CommitStream</a>
+      <nav aria-label="Sections">
+        <ul class="nav">
+          <li><a href="#compare">Compare</a></li>
+          <li><a href="#method">Method</a></li>
+          <li><a href="#examples">Examples</a></li>
+          <li><a href="#scan">Scan</a></li>
+          <li><a href="#results">Results</a></li>
+          <li><a href="#data">Data</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <header class="masthead wrap">
+      <h1 class="title">Towards Reliable Streaming Point Cloud Completion: A Benchmark and a Training-Free Commitment Operator</h1>
+      <div class="lede">
+        <p class="intro">A table leg can appear in one completion and disappear in the next. CommitStream preserves supported geometry as a frozen model updates its prediction from a growing scan.</p>
+        <p class="meta"><span class="meta-k">Data</span> <a href="#data" data-collection>OrbitScan</a></p>
+      </div>
+    </header>
+
+    <section class="stage" id="compare" aria-labelledby="compare-h">
+      <div class="wrap">
+        <div class="stage-head">
+          <p class="kicker">Table sequence</p>
+          <h2 id="compare-h">CommitStream, frame by frame</h2>
+          <p class="clock">Frame <span class="clock-now" data-now>–</span> / <span data-total>–</span></p>
+        </div>
+
+        <div class="panes">
+          <figure class="pane" data-side="left">
+            <div class="pane-view">
+              <canvas role="img" aria-label="Left comparison view">Left comparison view</canvas>
+              <p class="pane-status" data-status>Loading frames…</p>
+            </div>
+            <figcaption><span class="key key--left" aria-hidden="true"></span><span data-label>Left view</span></figcaption>
+          </figure>
+          <figure class="pane" data-side="right">
+            <div class="pane-view">
+              <canvas role="img" aria-label="Right comparison view">Right comparison view</canvas>
+              <p class="pane-status" data-status>Loading frames…</p>
+            </div>
+            <figcaption><span class="key key--right" aria-hidden="true"></span><span data-label>Right view</span></figcaption>
+          </figure>
+        </div>
+
+        <div class="transport">
+          <button type="button" class="btn btn-play" data-play data-state="paused">
+            <span class="ico" aria-hidden="true"></span><span data-play-text>Play</span>
+          </button>
+          <button type="button" class="btn btn-step btn-prev" data-step="-1" aria-label="Previous frame">‹</button>
+          <div class="scrub">
+            <label class="sr" for="frame">Frame</label>
+            <input id="frame" type="range" min="1" max="40" step="1" value="15" data-range>
+            <div class="ruler" data-ruler aria-hidden="true"></div>
+          </div>
+          <button type="button" class="btn btn-step btn-next" data-step="1" aria-label="Next frame">›</button>
+        </div>
+
+        <div class="stage-foot">
+          <p class="detail" data-detail hidden><span class="detail-k">Look for</span> <span data-detail-text></span></p>
+          <p class="legend"><span class="key key--new" aria-hidden="true"></span>Pale blue points are editable</p>
+        </div>
+        <noscript>
+          <div class="still-frames">
+            <figure><img src="media/native-poster.webp" alt="AdaPoinTr table completion at frame 15"><figcaption>AdaPoinTr · Frame 15</figcaption></figure>
+            <figure><img src="media/method-poster.webp" alt="Table completion with committed points in orange at frame 15"><figcaption>AdaPoinTr + CommitStream · Frame 15</figcaption></figure>
+          </div>
+          <p class="stage-note"><a href="leg-replay.gif">Watch the full comparison</a></p>
+        </noscript>
+      </div>
+    </section>
+
+    <section class="sec wrap" id="method" aria-labelledby="method-h">
+      <div class="sec-head">
+        <h2 id="method-h">Method</h2>
+      </div>
+      <div class="sec-body">
+        <p class="pull">A frozen backbone predicts a complete shape at each scan update. CommitStream commits points close to observations, accepts local agreement across recent predictions, and caps extrapolation. Once committed, a point keeps its coordinates while the rest of the prediction can change.</p>
+      </div>
+    </section>
+
+    <section class="sec wrap" id="examples" aria-labelledby="examples-h">
+      <div class="sec-head">
+        <p class="kicker">Six scan sequences</p>
+        <h2 id="examples-h">Examples</h2>
+        <p class="hint">Each replay shows the incoming scan beside the two completions. Select an object to follow it through the sequence.</p>
+      </div>
+      <div class="sec-body">
+        <figure class="player">
+          <video data-video controls playsinline preload="none">
+            <p>This browser cannot play the video. <a data-video-link href="#examples">Open the MP4 file</a>.</p>
+          </video>
+          <figcaption class="player-cap"><span class="cap-label" data-cap-label></span> <span class="cap-model" data-cap-model></span></figcaption>
+        </figure>
+        <p class="err" data-video-err hidden>This video could not be played here. <a data-video-link href="#examples">Open the MP4 file</a>.</p>
+        <div class="pick-bar" data-pager-wrap>
+          <p class="pick-n" data-pager></p>
+          <div class="pick-nav">
+            <button type="button" class="btn btn-step" data-go="-1" aria-label="Previous example">‹</button>
+            <button type="button" class="btn btn-step" data-go="1" aria-label="Next example">›</button>
+          </div>
+        </div>
+        <noscript><p><a href="airplane.gif">Watch the airplane sequence</a></p></noscript>
+        <ul class="picker" data-picker aria-label="Examples"></ul>
+      </div>
+    </section>
+
+    <section class="sec wrap" id="scan" aria-labelledby="scan-h">
+      <div class="sec-head">
+        <p class="kicker">OrbitScan</p>
+        <h2 id="scan-h">Scan</h2>
+      </div>
+      <div class="sec-body">
+        <p class="text">A narrow-view camera circles each object over 40 frames. Each view adds a small patch of surface to the cumulative scan. OrbitScan contains 30,936 sequences across eight object categories.</p>
+        <figure class="player">
+          <video data-scan controls playsinline preload="none">
+            <p>This browser cannot play the video. <a data-scan-link href="#scan">Open the MP4 file</a>.</p>
+          </video>
+        </figure>
+        <noscript><p><a href="orbitscan.gif">Watch the OrbitScan sequence</a></p></noscript>
+        <p class="err" data-scan-err hidden>This video could not be played here. <a data-scan-link href="#scan">Open the MP4 file</a>.</p>
+      </div>
+    </section>
+
+    <section class="sec wrap" id="results" aria-labelledby="results-h">
+      <div class="sec-head">
+        <p class="kicker">13 frozen backbones</p>
+        <h2 id="results-h">Results</h2>
+      </div>
+      <div class="sec-body">
+        <p class="text">Held measures the F-score of geometry that persists across five outputs. Take-back measures how often previously accurate points near the scan disappear in the next output. Across 4,663 clean test episodes, CommitStream increases Held and reduces take-back for all 13 frozen backbones. For AdaPoinTr, Held rises from 5.82% to 42.56% and take-back falls from 1.73% to 0.11%.</p>
+        <div class="table-scroll" role="region" aria-labelledby="results-cap" tabindex="0" data-results-wrap>
+          <table class="results" data-results>
+            <caption id="results-cap">Native and CommitStream use the same frozen predictions. Change is measured in percentage points.</caption>
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec wrap" id="data" aria-labelledby="data-h">
+      <div class="sec-head">
+        <h2 id="data-h">Data</h2>
+      </div>
+      <div class="sec-body">
+        <p class="collection" data-collection>OrbitScan</p>
+        <noscript><p><a href="https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan">Get OrbitScan</a> · <a href="comparison.csv">Download the main results</a></p></noscript>
+        <ul class="links" data-resources aria-label="Data and resources"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <p><strong>CommitStream</strong> · Towards Reliable Streaming Point Cloud Completion: A Benchmark and a Training-Free Commitment Operator</p>
+    <p><a href="#top">Back to top</a></p>
+  </footer>
+</body>
+</html>

@@ -1,28 +1,44 @@
+<a href="https://robwonn.github.io/StreamingPCC/"><img src="docs/media/cover.png" alt="CommitStream: Towards Reliable Streaming Point Cloud Completion: A Benchmark and a Training-Free Commitment Operator" width="100%"></a>
+
 # CommitStream
 
-CommitStream maintains an append-only set of predicted 3D points as a scan arrives frame by frame. The main experiment compares native predictions and CommitStream on 13 frozen backbones across 4,631 validation and 4,663 test episodes of OrbitScan.
+**Towards Reliable Streaming Point Cloud Completion: A Benchmark and a Training-Free Commitment Operator**
 
-![The same incoming table scan drives AdaPoinTr and AdaPoinTr with CommitStream. Both initially predict the highlighted leg. As more observations arrive, AdaPoinTr loses part of it while CommitStream retains the committed points.](docs/leg-replay.gif)
+A table leg can appear in one completion and disappear in the next. CommitStream preserves supported geometry as a frozen model updates its prediction from a growing scan.
 
-[Main results](reference/comparison.csv) · [Backbone setup](BACKBONES.md) · [Evaluation weights](https://huggingface.co/RobWonn/StreamingPCC-Backbones) · [OrbitScan data](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan)
+| Compare | Data | Run experiment |
+| :--- | :--- | :--- |
+| [**Interactive comparison**](https://robwonn.github.io/StreamingPCC/) | [**OrbitScan**](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) | [**Evaluation weights**](https://huggingface.co/RobWonn/StreamingPCC-Backbones) |
+| [Visual examples](#streaming-comparisons) | [Acquisition](#orbitscan) | [Setup and commands](#setup) |
 
-## OrbitScan
-
-A narrow-view camera travels around each object over 40 frames. Each return adds a patch of observed surface to the previous frames. The animation follows eight objects from the original OrbitScan showcase.
-
-![OrbitScan acquisition across eight objects. The moving sensor visits each object from successive viewpoints and measured surface patches accumulate.](docs/orbitscan.gif)
+---
 
 ## Streaming comparisons
 
-These six examples use the same scan prefix for both outputs at every displayed frame. Each animation links to its full-size view.
+<a href="https://robwonn.github.io/StreamingPCC/"><img src="docs/leg-replay.gif" alt="Table-leg completion over 40 frames, comparing AdaPoinTr with and without CommitStream" width="100%"></a>
+
+<sub>Follow the highlighted table leg as new scans arrive. On the <a href="https://robwonn.github.io/StreamingPCC/">project page</a> both views share one timeline, with play/pause, frame stepping and a frame counter.</sub>
 
 | Airplane · AdaPoinTr | Watercraft · PointAttN |
-|:---:|:---:|
-| [![Streaming airplane completion](docs/airplane.gif)](docs/airplane.gif) | [![Streaming watercraft completion](docs/watercraft.gif)](docs/watercraft.gif) |
+| :---: | :---: |
+| [![Airplane scan and streaming completions](docs/media/airplane.webp)](docs/airplane.gif) | [![Watercraft scan and streaming completions](docs/media/watercraft.webp)](docs/watercraft.gif) |
 | **Chair · PoinTr** | **Lamp · SnowflakeNet** |
-| [![Streaming chair completion](docs/chair.gif)](docs/chair.gif) | [![Streaming lamp completion](docs/lamp.gif)](docs/lamp.gif) |
+| [![Chair scan and streaming completions](docs/media/chair.webp)](docs/chair.gif) | [![Lamp scan and streaming completions](docs/media/lamp.webp)](docs/lamp.gif) |
 | **Cabinet · AdaPoinTr** | **Sofa · AdaPoinTr** |
-| [![Streaming cabinet completion](docs/cabinet.gif)](docs/cabinet.gif) | [![Streaming sofa completion](docs/sofa.gif)](docs/sofa.gif) |
+| [![Cabinet scan and streaming completions](docs/media/cabinet.webp)](docs/cabinet.gif) | [![Sofa scan and streaming completions](docs/media/sofa.webp)](docs/sofa.gif) |
+
+---
+
+## OrbitScan
+
+A narrow-view camera circles each object over 40 frames. Each view adds a small patch of surface to the cumulative scan. OrbitScan contains 30,936 sequences across eight object categories.
+
+<img src="docs/orbitscan.gif" alt="A moving camera accumulates eight objects’ partial point clouds over 40 frames" width="100%">
+
+- **OrbitScan recipes** · [OrbitScan](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan)
+- **Main results across 13 backbones** · [`reference/comparison.csv`](reference/comparison.csv)
+
+---
 
 ## Setup
 
@@ -118,3 +134,8 @@ On these clean synthetic episodes, observations lie on the target. The supported
 ## Attribution
 
 [NOTICE](NOTICE) contains the OrbitScan attribution and license for the adapted portions. Obtain third-party models, checkpoints and data under their respective terms.
+
+
+---
+
+<sub><b>CommitStream</b> · <a href="https://robwonn.github.io/StreamingPCC/">Project page</a> · <a href="https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan">Data</a> · <a href="https://huggingface.co/RobWonn/StreamingPCC-Backbones">Weights</a> · <a href="reference/comparison.csv">Results table</a></sub>
