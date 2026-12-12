@@ -40,21 +40,23 @@ If the CUDA compiler is outside your search path, set `NVCC` before building.
 
 ### Data and weights
 
-For the AdaPoinTr example, restore scans from the public [OrbitScan recipes](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) and download the [fine-tuned checkpoint](https://huggingface.co/RobWonn/StreamingPCC-Backbones). The weights require repository access.
+For the AdaPoinTr example, restore scans from the public [OrbitScan recipes](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) and download the [fine-tuned checkpoint](https://huggingface.co/RobWonn/StreamingPCC-Backbones#run-adapointr). The weights require repository access.
 
 <details>
 <summary>Restore OrbitScan from ShapeNetCore v2</summary>
 
-Use a separate Python 3.12 environment for the sampler. It verifies the original point order for each object. The [dataset card](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) also offers a 210 KiB recipe archive for the four episodes in the example.
+Use a separate Python 3.12 environment for the sampler. It verifies the original point order for each object. The [dataset card](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan#try-four-scans) also offers a 210 KiB recipe archive for the four episodes in the example.
 
 ```bash
 hf download RobWonn/StreamingPCC-OrbitScan \
   --repo-type dataset \
   --revision 25479f03df0baf52dd254a07f1d3bdcf9b6b04b5 \
   --local-dir data \
-  --include 'OrbitScan-v2/index-val.json' 'OrbitScan-v2/index-test.json' \
-    'recipes/val-*.tar' 'recipes/test-*.tar' \
-    recipes-manifest.json restore.py mesh-requirements.txt
+  --include 'OrbitScan-v2/index-val.json' \
+  --include 'OrbitScan-v2/index-test.json' \
+  --include 'recipes/val-*.tar' --include 'recipes/test-*.tar' \
+  --include recipes-manifest.json --include restore.py \
+  --include mesh-requirements.txt
 python3.12 -m venv .orbit-env
 .orbit-env/bin/python -m pip install -r data/mesh-requirements.txt
 .orbit-env/bin/python data/restore.py --data data \
@@ -73,7 +75,7 @@ Run these commands from the repository root.
 ```bash
 hf download RobWonn/StreamingPCC-Backbones \
   --revision 72cda1400079802d7a779cdea5a5513771e31281 \
-  --include 'checkpoints/*.pth' SHA256SUMS --local-dir .
+  --include 'checkpoints/*.pth' --include SHA256SUMS --local-dir .
 sha256sum -c SHA256SUMS
 ```
 
