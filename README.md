@@ -7,7 +7,8 @@
 
 <p>
   <strong>Towards Reliable Streaming Point&nbsp;Cloud&nbsp;Completion:<br>
-  A Benchmark and a Training-Free Commitment&nbsp;Operator</strong>
+  A Benchmark and a Training-Free Commitment&nbsp;Operator</strong><br>
+  Accepted at <strong>AAAI 2027</strong>
 </p>
 
 <p>
