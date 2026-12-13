@@ -129,18 +129,6 @@ Store the float32 predictions as `val/00000.npy`, `test/00000.npy`, etc., under 
 
 </details>
 
-<details>
-<summary>Regenerate the main results from archived measurements</summary>
-
-Download the [episode records](https://github.com/RobWonn/StreamingPCC/releases/tag/tables-v1) and run the reporter from the repository root.
-
-```bash
-tar -xzf CommitStream-tables-v1.tar.gz
-python -m commitstream.report --output tables-v1/runs
-```
-
-</details>
-
 ## Results
 
 Across **4,663 clean test sequences**, all 13 backbones retain more correct geometry over five frames (Held) and lose fewer supported points between frames (take-back). With **AdaPoinTr**, CommitStream also reduces final Chamfer distance (CD) by 1.5%.
@@ -151,7 +139,7 @@ Across **4,663 clean test sequences**, all 13 backbones retain more correct geom
 | Take-back ↓ | 1.73% | **0.11%** |
 | CD ↓ | 7.27 | **7.16** |
 
-[Compare all 13 backbones](https://robwonn.github.io/StreamingPCC/#results) · [How the operator works](https://robwonn.github.io/StreamingPCC/#method)
+[Compare all 13 backbones](https://robwonn.github.io/StreamingPCC/#results) · [How the operator works](https://robwonn.github.io/StreamingPCC/#method) · [Evaluation records](https://github.com/RobWonn/StreamingPCC/releases/tag/tables-v1)
 
 ### OrbitScan
 
