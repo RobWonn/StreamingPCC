@@ -71,7 +71,6 @@ h1 span { color: var(--blue); }
 .publication-links a:first-child { color: white; background: var(--ink); border-color: var(--ink); }
 .publication-links a:hover { border-color: var(--blue); color: var(--blue); text-decoration: none; }
 .publication-links a:first-child:hover { color: white; background: var(--blue); }
-.publication-links .lock { width: 13px; height: 13px; opacity: .78; }
 .publication-links .soon { color: #627085; background: var(--pale); border-color: transparent; }
 .soon small { font-size: 11.5px; font-weight: 475; }
 
@@ -306,7 +305,6 @@ footer .back { font-size: 18px; text-align: center; width: 32px; }
   .paper-title br { display: none; }
   .publication-links { margin-top: 17px; gap: 6px; flex-wrap: wrap; }
   .publication-links > * { min-height: 39px; font-size: 12px; gap: 4px; padding: 0 10px; }
-  .publication-links .lock { width: 11px; }
   .soon small { font-size: 10px; }
   .selector { margin-top: 13px; gap: 6px 3px; }
   #paper-figure { margin: 0; }

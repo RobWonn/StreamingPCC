@@ -14,7 +14,7 @@
 <p>
   <a href="https://robwonn.github.io/StreamingPCC/"><img src="docs/media/project.png" width="125" alt="Project page"></a>
   <a href="https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan#orbitscan"><img src="docs/media/dataset.png" width="125" alt="Hugging Face dataset"></a>
-  <a href="https://huggingface.co/RobWonn/StreamingPCC-Backbones"><img src="docs/media/weights.png" width="125" alt="Hugging Face weights (access required)" title="Access required"></a>
+  <a href="https://huggingface.co/RobWonn/StreamingPCC-Backbones"><img src="docs/media/weights.png" width="125" alt="Hugging Face weights"></a>
   <picture><img src="docs/media/arxiv.png" width="125" alt="arXiv (coming soon)"></picture>
 </p>
 
@@ -41,7 +41,7 @@ If the CUDA compiler is outside your search path, set `NVCC` before building.
 
 ### Data and weights
 
-For the AdaPoinTr example, restore scans from the public [OrbitScan recipes](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) and download the [fine-tuned checkpoint](https://huggingface.co/RobWonn/StreamingPCC-Backbones#run-adapointr). The weights require repository access.
+For the AdaPoinTr example, restore scans from the public [OrbitScan recipes](https://huggingface.co/datasets/RobWonn/StreamingPCC-OrbitScan) and download the [fine-tuned checkpoint](https://huggingface.co/RobWonn/StreamingPCC-Backbones#run-adapointr).
 
 <details>
 <summary>Restore OrbitScan from ShapeNetCore v2</summary>
